@@ -27,5 +27,5 @@ que saltaba la inmutabilidad del libro).
 
 - El CI es más lento (≈ 3 min más de mutación y ≈ 2 min de e2e, en paralelo con el resto).
 - Un cambio que baje la puntuación de mutación de esos módulos no se puede fusionar: hay que añadir el test que falta.
-- Quedan fuera de la puerta, declarado: estrategias, adaptadores, `trading-app` y frontend (sin puntuación de mutación), el navegador
-  real, la API real de eToro con varios agentes y la entrega a Telegram.
+- Quedan fuera de la puerta, declarado: adaptadores, `trading-app` y frontend (sin puntuación de mutación), otros
+  navegadores que no sean Chromium, la API real de eToro con varios agentes y la entrega a Telegram.

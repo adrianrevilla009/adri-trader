@@ -18,6 +18,6 @@ export default defineConfig({
     setupFiles: ["./src/setupTests.ts"],
     css: false,
     // the end-to-end tests need the running bot: scripts/e2e.sh runs them with their own config
-    exclude: [...configDefaults.exclude, "e2e/**"],
+    exclude: [...configDefaults.exclude, "e2e/**", "browser/**"],
   },
 });

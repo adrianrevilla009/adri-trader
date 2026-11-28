@@ -73,7 +73,7 @@ public final class Indicators {
         if (loss == 0) {
             return OptionalDouble.of(gain == 0 ? 50.0 : 100.0);
         }
-        double rs = (gain / period) / (loss / period);
+        double rs = gain / loss; // the period cancels out (average gain / average loss)
         return OptionalDouble.of(100.0 - 100.0 / (1.0 + rs));
     }
 }

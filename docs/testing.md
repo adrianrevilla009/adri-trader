@@ -16,7 +16,7 @@ fallar no vale**. Por eso hay muchas capas y, encima, una prueba de las propias 
 | **Seguridad / fuzz** | entradas hostiles contra la API real: nunca un 5xx, nunca algo creado | `ApiSecurityTest` (75 casos) | `make test` |
 | **Carga y carreras** | muchos clientes a la vez: nada se pierde ni se duplica, la latencia aguanta | `ApiLoadTest`, `ModeServiceChaosTest` | `make test` |
 | **Caos** | se rompe una pieza a mitad de uso y el sistema falla cerrado y se recupera | `DatabaseChaosTest` (base de datos congelada), `ModeServiceChaosTest` (alertas y registro caídos, reloj que retrocede), `ExecutionFailureTest` (bróker que falla) | `make test` |
-| **Extremo a extremo** | el bot real (jar) + PostgreSQL real + el **cliente real** de la pantalla + códigos MFA reales, con reinicio a mitad | `scripts/e2e.sh`, `frontend/e2e/` | `make e2e` (Docker) |
+| **Extremo a extremo** | el bot real (jar) + PostgreSQL real + el **cliente real** de la pantalla + códigos MFA reales, con reinicio a mitad, y un **Chromium real** que recorre la pantalla (CORS incluido) | `scripts/e2e.sh`, `frontend/e2e/` | `make e2e` (Docker) |
 | **Arquitectura** | las reglas hexagonales no se rompen | ArchUnit en `trading-app/.../architecture` | `make test` |
 | **Mutación** | cambia el código (invierte una comparación, quita una llamada…) y exige que algún test falle | `scripts/mutation.sh` (PIT) | `make mutation` |
 | **Humo de la pila** | compose entero levanta y se observa | `scripts/smoke-stack.sh` | `make smoke` |
@@ -32,11 +32,12 @@ puerta falla por debajo):
 | `trading-application` (`ModeService`, `ProdSwitchPolicy`, `AgentService`, `AgentsDayService`) | 95 % | 100 % |
 | `trading-risk` (reglas de riesgo) | 95 % | 96 % |
 | `trading-execution` (envío, conciliación, estados) | 95 % | 99 % |
+| `trading-strategies` (estrategias e indicadores) | 90 % | 95 % |
 
 Un mutante que sobrevive es un test que falta. Informe: `<módulo>/target/pit-reports/index.html`.
 
-**Fuera de la puerta (declarado, no oculto):** `trading-strategies` (68 %), adaptadores, `trading-app` y el frontend no tienen
-puntuación mínima de mutación. Las estrategias son lógica de investigación y se afinarán con las estrategias mismas.
+**Fuera de la puerta (declarado, no oculto):** adaptadores, `trading-app` y el frontend no tienen
+puntuación mínima de mutación. Los mutantes que quedan en estrategias son casi todos equivalentes (cambios que no alteran el resultado).
 
 ## Qué encontraron estas pruebas (errores reales, ya corregidos)
 
@@ -57,8 +58,8 @@ puntuación mínima de mutación. Las estrategias son lógica de investigación 
 
 ## Lo que NO está cubierto
 
-- **Navegador real** (Playwright o similar): la pantalla se prueba con jsdom y con el cliente real contra el bot, pero no en un
-  navegador de verdad. Añadirlo sería una dependencia nueva.
+- **Otros navegadores**: el recorrido de navegador (`frontend/browser/ui.spec.ts`, Playwright) corre solo en Chromium; Firefox y Safari no
+  están probados.
 - **La API real de eToro con varios agentes** y **la entrega de alertas a Telegram**: no hay forma de probarlas sin tocar la cuenta
   o el canal real.
 - **Carga a escala real** (miles de agentes, horas): las pruebas de carga son cortas a propósito para correr en cada cambio.

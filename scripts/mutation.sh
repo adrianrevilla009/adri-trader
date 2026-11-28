@@ -27,4 +27,5 @@ run trading-core "com.adrianrevilla.trading.core.domain.*" "com.adrianrevilla.tr
 run trading-application "com.adrianrevilla.trading.application.service.ModeService,com.adrianrevilla.trading.application.service.ProdSwitchPolicy,com.adrianrevilla.trading.application.service.AgentService,com.adrianrevilla.trading.application.service.AgentsDayService" "com.adrianrevilla.trading.application.service.*" ${MUTATION_MIN_APPLICATION:-95}
 run trading-risk "com.adrianrevilla.trading.risk.*" "com.adrianrevilla.trading.risk.*" ${MUTATION_MIN_RISK:-95}
 run trading-execution "com.adrianrevilla.trading.execution.*" "com.adrianrevilla.trading.execution.*" ${MUTATION_MIN_EXECUTION:-95}
+run trading-strategies "com.adrianrevilla.trading.strategies.domain.*" "com.adrianrevilla.trading.strategies.domain.*" ${MUTATION_MIN_STRATEGIES:-90}
 echo "MUTATION OK"
