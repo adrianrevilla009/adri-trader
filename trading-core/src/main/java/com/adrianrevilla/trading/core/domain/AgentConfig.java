@@ -122,6 +122,7 @@ public final class AgentConfig {
             throw new IllegalArgumentException("capital " + capital + " is below the minimum "
                     + policy.minimumCapital() + " (the biggest position must reach the minimum order)");
         }
+        policy.scaling().checkCeiling(capital);
     }
 
     private static void checkSteps(BigDecimal capital, List<EscalationStep> steps, CapitalPolicy policy) {
@@ -132,9 +133,14 @@ public final class AgentConfig {
             if (s.afterDays() <= lastDays) {
                 throw new IllegalArgumentException("escalation steps must be in increasing order of days");
             }
+            if (s.afterDays() - lastDays < policy.scaling().minDaysBetweenSteps()) {
+                throw new IllegalArgumentException("escalation steps must be at least " + policy.scaling().minDaysBetweenSteps()
+                        + " days apart (the first one counts from the start)");
+            }
             if (s.capital().compareTo(lastCapital) <= 0) {
                 throw new IllegalArgumentException("each escalation step must raise the capital above " + lastCapital);
             }
+            policy.scaling().checkGrowth(lastCapital, s.capital());
             checkCapital(s.capital(), policy);
             lastDays = s.afterDays();
             lastCapital = s.capital();
@@ -157,8 +163,29 @@ public final class AgentConfig {
     public AgentConfig withCapital(BigDecimal newCapital, CapitalPolicy policy) {
         Objects.requireNonNull(policy, "policy");
         checkCapital(newCapital, policy);
+        policy.scaling().checkGrowth(capital, newCapital);
         checkSteps(newCapital, steps, policy);
         return new AgentConfig(id, strategyId, params, universe, canonical(newCapital), steps, mode, state);
+    }
+
+    /** The first step that would raise the capital, or empty when there is none left. */
+    public java.util.Optional<EscalationStep> nextStep() {
+        return steps.stream().filter(s -> s.capital().compareTo(capital) > 0).findFirst();
+    }
+
+    /**
+     * Same agent at the capital of {@code step}, which must be its {@link #nextStep()}. The steps already reached are
+     * dropped, so the rest still describes the road ahead. A person confirms every step (ADR-0008).
+     */
+    public AgentConfig escalated(EscalationStep step, CapitalPolicy policy) {
+        Objects.requireNonNull(policy, "policy");
+        if (!nextStep().filter(step::equals).isPresent()) {
+            throw new IllegalArgumentException("not the next step of agent " + id + ": " + step);
+        }
+        checkCapital(step.capital(), policy);
+        policy.scaling().checkGrowth(capital, step.capital());
+        List<EscalationStep> ahead = steps.stream().filter(s -> s.capital().compareTo(step.capital()) > 0).toList();
+        return new AgentConfig(id, strategyId, params, universe, canonical(step.capital()), ahead, mode, state);
     }
 
     public String id() {

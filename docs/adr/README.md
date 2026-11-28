@@ -36,3 +36,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0030](0030-agentes-dinamicos-api-ui.md) | Agentes dinámicos: configuración en base de datos, API y UI |
 | [0031](0031-cambio-a-prod-con-mfa.md) | Cambio a PROD con MFA y varios guardas (sin bróker real) |
 | [0032](0032-estrategia-de-pruebas.md) | Estrategia de pruebas por capas y mutación como puerta |
+| [0033](0033-escalado-configurable.md) | Escalado configurable: pasos por agente, límites por configuración, confirmación manual |

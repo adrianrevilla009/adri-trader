@@ -19,12 +19,20 @@ const agent = (over: Partial<Agent> = {}): Agent => ({
 });
 
 function table(agents: Agent[], busy = false) {
-  const handlers = { onStop: vi.fn(), onResume: vi.fn(), onEdit: vi.fn(), onAudit: vi.fn() };
+  const handlers = { onStop: vi.fn(), onResume: vi.fn(), onEscalate: vi.fn(), onEdit: vi.fn(), onAudit: vi.fn() };
   render(<AgentTable agents={agents} busy={busy} {...handlers} />);
   return { ...handlers, user: userEvent.setup() };
 }
 
 describe("AgentTable", () => {
+  it("offers \"Subir de paso\" only to an agent that has steps and passes the whole agent on", async () => {
+    const withSteps = agent({ steps: [{ afterDays: 90, capital: 80 }] });
+    const { onEscalate, user } = table([withSteps, agent({ id: "plain-b" })]);
+    expect(screen.queryByRole("button", { name: "Subir de paso plain-b" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Subir de paso trend-a" }));
+    expect(onEscalate).toHaveBeenCalledWith(withSteps);
+  });
+
   it("explains the empty state instead of showing an empty table", () => {
     table([]);
     expect(screen.getByText(/Todavía no hay agentes/)).toBeInTheDocument();

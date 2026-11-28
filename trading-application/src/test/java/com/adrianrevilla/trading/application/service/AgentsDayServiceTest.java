@@ -36,6 +36,7 @@ class AgentsDayServiceTest {
             return agents.values().stream().filter(a -> a.state() == com.adrianrevilla.trading.core.domain.AgentRunState.ACTIVE).toList();
         }
         public List<AgentAuditEntry> audit(String agentId) { return List.of(); }
+        public Optional<java.time.Instant> createdAt(String id) { return Optional.empty(); }
     };
 
     private AgentsDayService service;

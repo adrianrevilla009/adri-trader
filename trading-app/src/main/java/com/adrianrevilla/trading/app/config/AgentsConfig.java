@@ -29,10 +29,11 @@ public class AgentsConfig {
         return new StrategyCatalog(all);
     }
 
-    /** The biggest position of an agent must reach the broker minimum order: capital >= minimum / max weight. */
+    /** Capital rules: the broker minimum order over the max weight, plus how fast and how far capital may grow (ADR-0033). */
     @Bean
-    CapitalPolicy capitalPolicy(EtoroProperties etoro) {
-        return new CapitalPolicy(etoro.minOrderAmount(), RiskConfig.defaults(Set.of()).maxWeightPerAsset());
+    CapitalPolicy capitalPolicy(EtoroProperties etoro, ScalingProperties scaling) {
+        return new CapitalPolicy(etoro.minOrderAmount(), RiskConfig.defaults(Set.of()).maxWeightPerAsset(),
+                scaling.policy());
     }
 
     @Bean

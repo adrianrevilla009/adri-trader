@@ -57,6 +57,26 @@ class JdbcAgentStoreTest {
     }
 
     @Test
+    void remembersWhenAnAgentWasFirstStoredAndKeepsItOnLaterChanges() {
+        assertThat(store.createdAt("a1")).isEmpty();
+        var before = java.time.Instant.now().minusSeconds(60);
+        store.save(trend("a1"), "tester");
+        var first = store.createdAt("a1").orElseThrow();
+        assertThat(first).isAfter(before).isBefore(java.time.Instant.now().plusSeconds(60));
+        store.save(trend("a1").stopped(), "tester");
+        assertThat(store.createdAt("a1")).contains(first);
+    }
+
+    @Test
+    void anAgentStoredBeforeTheLimitsWereTightenedStillLoads() {
+        store.save(trend("a1"), "tester");
+        var tight = new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25"),
+                new com.adrianrevilla.trading.core.domain.ScalingPolicy(new BigDecimal("40"), BigDecimal.ONE, 365));
+        var reloaded = new JdbcAgentStore(ds, tight).find("a1").orElseThrow();
+        assertThat(reloaded.steps()).containsExactly(new EscalationStep(30, new BigDecimal("60")));
+    }
+
+    @Test
     void unknownIdIsEmpty() {
         assertThat(store.find("nobody")).isEmpty();
     }

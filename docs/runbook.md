@@ -151,7 +151,14 @@ el límite de 20 escrituras por minuto con muchos agentes.
 - [ ] Restauración de copia de seguridad probada.
 - [ ] Verificada la lista de [`fase0-verificacion-etoro.md`](fase0-verificacion-etoro.md).
 - [ ] Gate 4 firmado con los criterios de la fase 4.
-- [ ] Tope de escalado definido por la persona responsable (ADR-0008).
+- [ ] Tope de escalado definido por la persona responsable (ADR-0008): `TRADING_SCALING_MAX_CAPITAL`, `TRADING_SCALING_MAX_GROWTH_FACTOR` y `TRADING_SCALING_MIN_DAYS_BETWEEN_STEPS` (ADR-0033; el 1000 por defecto es provisional).
+
+## Escalado del capital (ADR-0033)
+
+Los **pasos** son por agente (días desde el inicio → capital) y se editan en la pantalla o por API. Los **límites** son de
+configuración: tope por agente, salto máximo (×2) y separación mínima entre pasos (90 días); el servidor los impone al crear,
+editar y confirmar. Para subir de paso: botón «Subir de paso» (o `POST /api/agents/{id}/escalate`); si no ha llegado su
+tiempo responde 409 con el motivo. Nada escala solo. Los límites se cambian con las variables `TRADING_SCALING_*` y un reinicio.
 
 ## Cambiar a PROD (MFA)
 

@@ -60,7 +60,7 @@ class ApiContextTest {
         var created = call("POST", "/api/agents", """
                 {"id":"trend-a","strategyId":"trend","params":{"window":100},
                  "universe":["IE00B4L5Y983","IE00B5BMR087"],"capital":40,
-                 "steps":[{"afterDays":30,"capital":60}]}""");
+                 "steps":[{"afterDays":90,"capital":60}]}""");
         assertThat(created.statusCode()).isEqualTo(201);
         JsonNode agent = JSON.readTree(created.body());
         assertThat(agent.get("params").get("band").decimalValue()).isEqualByComparingTo("0.01"); // default filled

@@ -41,7 +41,7 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
       params: { window: 100 },
       universe: [isin!],
       capital: 40,
-      steps: [{ afterDays: 30, capital: 60 }],
+      steps: [{ afterDays: 90, capital: 60 }],
     });
     expect(created).toMatchObject({ id: "e2e-trend", state: "ACTIVE", mode: "DEMO" });
     expect(created.params).toMatchObject({ window: 100 });
@@ -63,6 +63,20 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
     expect((await failure(api.createAgent({ ...base, id: "e2e-poor", capital: 20 }))).status).toBe(400);
     expect((await failure(api.createAgent({ ...base, id: "e2e-bad", universe: ["IE00BKM4GZ66"] }))).status).toBe(400);
     expect((await failure(api.stopAgent("ghost"))).status).toBe(404);
+  });
+
+  it("enforces the scaling limits of ADR-0033 and never escalates before the time", async () => {
+    const [isin] = await api.instruments();
+    const limits = await api.limits();
+    expect(limits).toMatchObject({ maxCapitalPerAgent: 1000, maxGrowthFactor: 2, minDaysBetweenSteps: 90 });
+    const base = { id: "e2e-scale", strategyId: "trend", universe: [isin!], capital: 40, params: {}, steps: [] };
+    expect((await failure(api.createAgent({ ...base, capital: 1001 }))).status).toBe(400);
+    expect((await failure(api.createAgent({ ...base, steps: [{ afterDays: 30, capital: 60 }] }))).status).toBe(400);
+    expect((await failure(api.createAgent({ ...base, steps: [{ afterDays: 90, capital: 81 }] }))).status).toBe(400);
+    expect((await api.createAgent({ ...base, steps: [{ afterDays: 90, capital: 80 }] })).capital).toBe(40);
+    expect((await failure(api.updateAgent("e2e-scale", { capital: 81 }))).status).toBe(400);
+    expect((await failure(api.escalateAgent("e2e-scale"))).status).toBe(409);
+    expect((await api.stopAgent("e2e-scale")).state).toBe("STOPPED");
   });
 
   it("never lets PROD be selected directly", async () => {

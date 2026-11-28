@@ -45,7 +45,9 @@ class ApiContractTest {
     @BeforeEach
     void start() throws Exception {
         var agents = new AgentService(new InMemoryAgentStore(), new StrategyCatalog(BuiltinStrategies.all()),
-                new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25")), Set.of(new Isin(A)));
+                new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25"),
+                        new com.adrianrevilla.trading.core.domain.ScalingPolicy(new BigDecimal("1000"), new BigDecimal("2"), 30)),
+                Set.of(new Isin(A)));
         var mode = new ModeService((l, m) -> { }, (a, f, t, o, d) -> { },
                 ProdSwitchPolicy.enabled("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Duration.ofMinutes(2), 3,
                         Duration.ofMinutes(15)), Clock.systemUTC());

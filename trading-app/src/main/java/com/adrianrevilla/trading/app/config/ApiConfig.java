@@ -25,8 +25,9 @@ import org.springframework.context.annotation.DependsOn;
 public class ApiConfig {
     /** Only instruments the broker has an id for can be in an agent universe. */
     @Bean
-    AgentService agentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, EtoroProperties etoro) {
-        return new AgentService(store, catalog, policy, etoro.instrumentIds().keySet());
+    AgentService agentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, EtoroProperties etoro,
+                         java.time.Clock clock) {
+        return new AgentService(store, catalog, policy, etoro.instrumentIds().keySet(), clock);
     }
 
     @Bean

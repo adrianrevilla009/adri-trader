@@ -35,6 +35,18 @@ public interface ManageAgents {
     /** Sends orders again from the next daily cycle. Resuming an active agent changes nothing. */
     AgentView resume(String id, String actor);
 
+    /**
+     * Confirms the next escalation step: the capital goes up to it. A person asks for it; nothing does it by itself.
+     * @throws EscalationNotDueException when there is no step left or its time has not come yet
+     */
+    AgentView escalate(String id, String actor);
+
+    class EscalationNotDueException extends RuntimeException {
+        public EscalationNotDueException(String message) {
+            super(message);
+        }
+    }
+
     class AgentNotFoundException extends RuntimeException {
         public AgentNotFoundException(String id) {
             super("agent not found: " + id);
