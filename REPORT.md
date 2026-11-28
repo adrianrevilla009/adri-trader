@@ -239,3 +239,8 @@
 - Cambio: `ApiConfig.agentsApiServer` ahora depende de `flywayInitializer` y `scripts/e2e.sh` espera a `/api/agents` en vez de `/api/system`.
 - Por qué: el e2e en CI encontró que la API empezaba a escuchar antes de terminar las migraciones y daba 500 en los primeros instantes.
 - Cómo comprobarlo: `make e2e` → «E2E OK»; el job `End to end` del PR en verde.
+
+48.
+- Cambio: línea «Lo que no está verificado» de `CLAUDE.md`.
+- Por qué: la pantalla contra el bot real ya se prueba en un navegador real y no debe figurar como no verificada.
+- Cómo comprobarlo: `grep Chromium CLAUDE.md` y el job `End to end` del CI.

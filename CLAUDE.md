@@ -58,4 +58,4 @@ corrige el código o escribe un ADR que cambie la regla.** Cada regla tiene una 
 
 La API REAL de eToro (la DEMO está verificada para compra, cierre, estado y cancelación; ver `docs/fase0-verificacion-etoro.md`); los ISIN de `config/dev-universe.env` (eToro no los devuelve; EUNK no existe allí); la entrega de
 alertas a Telegram; la VM de Azure y `scripts/deploy.sh` (nunca ejecutados); los flujos de release y promoción (sin primera
-etiqueta). Varios agentes a la vez en la cuenta demo de eToro, y la pantalla de agentes contra el bot real (solo probados con simuladores, bases de datos de prueba y una API simulada; ADR-0030). Ningún criterio de salida de fase está cumplido.
+etiqueta). Varios agentes a la vez en la cuenta demo de eToro (solo probados con simuladores y bases de datos de prueba; ADR-0030). La pantalla contra el bot real sí se prueba, en Chromium (`make e2e`), con un bot y una base de datos de usar y tirar. Ningún criterio de salida de fase está cumplido.
