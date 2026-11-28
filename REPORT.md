@@ -234,3 +234,8 @@
 - Cambio: `actionlint` pasado a los workflows (sin avisos), `E2E_PLAYWRIGHT_DEPS` en el job `e2e` del CI y textos de `docs/testing.md` y ADR-0032.
 - Por qué: dejar de dar por bueno el CI sin validarlo y quitar de «no cubierto» lo que ya se cubre.
 - Cómo comprobarlo: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint` no imprime nada.
+
+47.
+- Cambio: `ApiConfig.agentsApiServer` ahora depende de `flywayInitializer` y `scripts/e2e.sh` espera a `/api/agents` en vez de `/api/system`.
+- Por qué: el e2e en CI encontró que la API empezaba a escuchar antes de terminar las migraciones y daba 500 en los primeros instantes.
+- Cómo comprobarlo: `make e2e` → «E2E OK»; el job `End to end` del PR en verde.

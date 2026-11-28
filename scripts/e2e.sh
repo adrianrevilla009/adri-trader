@@ -43,7 +43,7 @@ start_bot() {
   java -jar "$JAR" >>"$LOG" 2>&1 &
   APP_PID=$!
   for _ in $(seq 1 90); do
-    if curl -fs -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT_API/api/system" >/dev/null 2>&1; then return 0; fi
+    if curl -fs -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT_API/api/agents" >/dev/null 2>&1; then return 0; fi
     kill -0 "$APP_PID" 2>/dev/null || { echo "the bot stopped"; return 1; }
     sleep 1
   done

@@ -18,6 +18,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 
 /** Wiring only (ADR-0025, ADR-0030): the use cases that manage agents and the JSON API that exposes them. */
 @Configuration
@@ -39,7 +40,9 @@ public class ApiConfig {
         return new ModeService(alerter, audit, prod.policy(), clock);
     }
 
-    /** Only created when TRADING_API_TOKEN is set (16+ characters). */
+    /** Only created when TRADING_API_TOKEN is set (16+ characters). It starts listening only after the database is migrated:
+     * otherwise a request in the first moments reaches tables that do not exist yet (found by the e2e run on a fast machine). */
+    @DependsOn("flywayInitializer")
     @Bean(initMethod = "start", destroyMethod = "stop")
     @ConditionalOnExpression("!'${trading.api.token:}'.isEmpty()")
     AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, ApiProperties api) throws IOException {
