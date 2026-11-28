@@ -219,3 +219,23 @@
 - Cambio: `ci.yml` (jobs `e2e` y `mutation` dentro del `CI gate`), `docs/testing.md`, ADR-0032 y `CLAUDE.md`.
 - Por qué: que la puerta de CI exija estas pruebas y que quede escrito qué se prueba, cómo y qué NO está cubierto.
 - Cómo comprobarlo: el PR muestra los jobs `End to end` y `Mutation testing` en verde dentro de `CI gate`.
+
+44.
+- Cambio: `StrategyBoundaryTest` (valores exactos y límites de indicadores y estrategias), `Indicators.rsi` simplificado y `trading-strategies` añadido a `scripts/mutation.sh` con mínimo 90 %.
+- Por qué: las estrategias estaban fuera de la puerta con un 68 % de mutación; ahora llegan al 96 % y el CI vigila que no bajen.
+- Cómo comprobarlo: `make mutation` → «trading-strategies … Killed 197 (96%)» y «MUTATION OK».
+
+45.
+- Cambio: `frontend/browser/ui.spec.ts` y `playwright.config.ts` (Playwright, Chromium) y una fase 3 en `scripts/e2e.sh`.
+- Por qué: la pantalla solo se probaba con jsdom; ahora un navegador real la recorre contra el bot real (token, crear, parar, MFA mal y bien, volver a DEMO, CORS).
+- Cómo comprobarlo: `make e2e` → «1 passed» de Playwright y «E2E OK».
+
+46.
+- Cambio: `actionlint` pasado a los workflows (sin avisos), `E2E_PLAYWRIGHT_DEPS` en el job `e2e` del CI y textos de `docs/testing.md` y ADR-0032.
+- Por qué: dejar de dar por bueno el CI sin validarlo y quitar de «no cubierto» lo que ya se cubre.
+- Cómo comprobarlo: `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint` no imprime nada.
+
+47.
+- Cambio: `ApiConfig.agentsApiServer` ahora depende de `flywayInitializer` y `scripts/e2e.sh` espera a `/api/agents` en vez de `/api/system`.
+- Por qué: el e2e en CI encontró que la API empezaba a escuchar antes de terminar las migraciones y daba 500 en los primeros instantes.
+- Cómo comprobarlo: `make e2e` → «E2E OK»; el job `End to end` del PR en verde.
