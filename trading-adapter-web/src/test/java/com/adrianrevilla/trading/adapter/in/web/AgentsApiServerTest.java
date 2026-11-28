@@ -66,6 +66,19 @@ class AgentsApiServerTest {
         }
 
         @Override
+        public AgentView escalate(String id, String actor) {
+            actors.add(actor);
+            var o = require(id);
+            if (id.startsWith("early")) {
+                throw new EscalationNotDueException("the next step is due after 90 days");
+            }
+            var v = new AgentView(id, o.strategyId(), o.params(), o.universe(), o.capital().multiply(new BigDecimal("2")),
+                    List.of(), "DEMO", o.state());
+            agents.put(id, v);
+            return v;
+        }
+
+        @Override
         public AgentView stop(String id, String actor) {
             actors.add(actor);
             var o = require(id);
@@ -117,7 +130,7 @@ class AgentsApiServerTest {
         @Override
         public com.adrianrevilla.trading.application.read.LimitsView limits() {
             return new com.adrianrevilla.trading.application.read.LimitsView(new BigDecimal("40"), BigDecimal.TEN,
-                    new BigDecimal("0.25"));
+                    new BigDecimal("0.25"), new BigDecimal("1000"), new BigDecimal("2"), 90);
         }
 
         @Override
@@ -257,6 +270,10 @@ class AgentsApiServerTest {
         assertThat(strategies.get(0).get("params").get(0).get("integer").asBoolean()).isTrue();
         assertThat(authed("GET", "/api/instruments", null).json().get(0).asText()).isEqualTo("IE00B4L5Y983");
         assertThat(authed("GET", "/api/limits", null).json().get("minimumCapital").decimalValue()).isEqualByComparingTo("40");
+        var limits = authed("GET", "/api/limits", null).json();
+        assertThat(limits.get("maxCapitalPerAgent").decimalValue()).isEqualByComparingTo("1000");
+        assertThat(limits.get("maxGrowthFactor").decimalValue()).isEqualByComparingTo("2");
+        assertThat(limits.get("minDaysBetweenSteps").asInt()).isEqualTo(90);
     }
 
     // ---- agents ----
@@ -272,6 +289,20 @@ class AgentsApiServerTest {
         assertThat(authed("GET", "/api/agents/t1", null).json().get("state").asText()).isEqualTo("ACTIVE");
         assertThat(authed("GET", "/api/agents/t1/audit", null).json().get(0).get("field").asText())
                 .isEqualTo("created");
+    }
+
+    @Test
+    void escalatingAnAgentIsAPostThatMapsNotDueTo409AndUnknownTo404() throws Exception {
+        authed("POST", "/api/agents", NEW_AGENT);
+        var done = authed("POST", "/api/agents/t1/escalate", null);
+        assertThat(done.status()).isEqualTo(200);
+        assertThat(done.json().get("capital").decimalValue()).isEqualByComparingTo("80");
+        assertThat(authed("POST", "/api/agents/nope/escalate", null).status()).isEqualTo(404);
+        assertThat(authed("GET", "/api/agents/t1/escalate", null).status()).isEqualTo(405);
+        authed("POST", "/api/agents", NEW_AGENT.replace("t1", "early-1"));
+        var early = authed("POST", "/api/agents/early-1/escalate", null);
+        assertThat(early.status()).isEqualTo(409);
+        assertThat(early.json().get("error").asText()).contains("90 days");
     }
 
     @Test

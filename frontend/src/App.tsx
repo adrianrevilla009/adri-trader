@@ -96,6 +96,15 @@ export function App({ api: injected }: { api?: Api } = {}) {
     }
   }
 
+  /** A person confirms each step (ADR-0008); the server decides whether its time has come. */
+  function escalate(agent: Agent) {
+    const next = agent.steps.find((s) => s.capital > agent.capital);
+    const text = next === undefined ? "¿Subir de paso?" : `¿Subir el capital de ${agent.id} de ${agent.capital} a ${next.capital}?`;
+    if (window.confirm(text)) {
+      void run((client) => client.escalateAgent(agent.id));
+    }
+  }
+
   async function submit(result: FormResult) {
     await run(
       (client) => (result.kind === "create" ? client.createAgent(result.body) : client.updateAgent(result.id, result.body)),
@@ -200,6 +209,7 @@ export function App({ api: injected }: { api?: Api } = {}) {
                 busy={busy}
                 onStop={(id) => void run((client) => client.stopAgent(id))}
                 onResume={(id) => void run((client) => client.resumeAgent(id))}
+                onEscalate={escalate}
                 onEdit={(agent) => setView({ kind: "edit", agent })}
                 onAudit={(id) => void showAudit(id)}
               />

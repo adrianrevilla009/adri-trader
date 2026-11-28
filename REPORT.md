@@ -244,3 +244,13 @@
 - Cambio: línea «Lo que no está verificado» de `CLAUDE.md`.
 - Por qué: la pantalla contra el bot real ya se prueba en un navegador real y no debe figurar como no verificada.
 - Cómo comprobarlo: `grep Chromium CLAUDE.md` y el job `End to end` del CI.
+
+49.
+- Cambio: `ScalingPolicy` (dominio), `CapitalPolicy`, `AgentConfig` (tope, salto máximo, días entre pasos, `nextStep` y `escalated`), `AgentService.escalate`, `POST /api/agents/{id}/escalate`, `LimitsView`, `ScalingProperties` y `TRADING_SCALING_*`.
+- Por qué: el escalado debe ser configurable (pasos por agente y límites por configuración) y el servidor debe imponerlo; antes los pasos eran solo datos.
+- Cómo comprobarlo: `ScalingRulesTest`, `AgentScalingTest`, `JdbcAgentStoreTest`, `ApiContractTest` y `make e2e` en verde.
+
+50.
+- Cambio: botón «Subir de paso» con confirmación en la pantalla, los límites en el formulario, el contrato `escalateNotDue` y la ADR-0033 con su runbook.
+- Por qué: que la confirmación de una persona (ADR-0008) tenga un sitio donde hacerse y que se vean los límites que impone el servidor.
+- Cómo comprobarlo: `npm test` en `frontend/` (62 pruebas) y la sección «Escalado del capital» del runbook.

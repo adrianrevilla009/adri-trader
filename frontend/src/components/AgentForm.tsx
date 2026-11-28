@@ -214,6 +214,10 @@ export function AgentForm({ strategies, instruments, limits, initial, busy = fal
           Añadir paso
         </button>
         <p className="hint">Subir de paso lo confirma una persona: el capital no cambia solo.</p>
+        <p className="hint">
+          Límites del servidor: capital máximo {limits.maxCapitalPerAgent} por agente; cada paso como mucho ×{limits.maxGrowthFactor}
+          el anterior; al menos {limits.minDaysBetweenSteps} días entre pasos (el primero cuenta desde el inicio).
+        </p>
       </fieldset>
 
       {errors.length > 0 && (

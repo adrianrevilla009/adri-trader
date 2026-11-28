@@ -63,6 +63,12 @@ export interface Limits {
   minimumCapital: number;
   minOrderAmount: number;
   maxWeightPerAsset: number;
+  /** Ceiling of the capital of one agent (ADR-0033). */
+  maxCapitalPerAgent: number;
+  /** The most a capital may be multiplied by in one step or raise. */
+  maxGrowthFactor: number;
+  /** The least days between two escalation steps (the first counts from the start). */
+  minDaysBetweenSteps: number;
 }
 
 /** Body of POST /api/agents. */

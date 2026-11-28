@@ -33,9 +33,16 @@ public class AgentService implements ManageAgents, QueryAgents {
     private final StrategyCatalog catalog;
     private final CapitalPolicy policy;
     private final Set<Isin> tradable;
+    private final java.time.Clock clock;
+
+    public AgentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, Set<Isin> tradable) {
+        this(store, catalog, policy, tradable, java.time.Clock.systemUTC());
+    }
 
     /** @param tradable instruments the broker can trade: the only ones an agent universe may use */
-    public AgentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, Set<Isin> tradable) {
+    public AgentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, Set<Isin> tradable,
+                        java.time.Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.store = Objects.requireNonNull(store, "store");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.policy = Objects.requireNonNull(policy, "policy");
@@ -74,6 +81,9 @@ public class AgentService implements ManageAgents, QueryAgents {
                 : catalog.resolveParams(old.strategyId(), command.params());
         List<Isin> universe = command.universe() == null ? old.universe() : universe(command.universe());
         BigDecimal capital = command.capital() == null ? old.capital() : command.capital();
+        if (command.capital() != null) {
+            policy.scaling().checkGrowth(old.capital(), capital);
+        }
         List<EscalationStep> steps = command.steps() == null ? old.steps() : steps(command.steps());
         AgentConfig updated = AgentConfig.restore(old.id(), old.strategyId(), params, universe, capital, steps,
                 old.mode(), old.state(), policy);
@@ -95,6 +105,23 @@ public class AgentService implements ManageAgents, QueryAgents {
         AgentConfig resumed = require(id).resumed();
         store.save(resumed, actor);
         return view(resumed);
+    }
+
+    @Override
+    public synchronized AgentView escalate(String id, String actor) {
+        requireActor(actor);
+        AgentConfig agent = require(id);
+        EscalationStep next = agent.nextStep()
+                .orElseThrow(() -> new EscalationNotDueException("agent " + id + " has no escalation step left"));
+        java.time.Instant since = store.createdAt(id).orElseThrow(() -> new AgentNotFoundException(id));
+        long days = java.time.temporal.ChronoUnit.DAYS.between(since, clock.instant());
+        if (days < next.afterDays()) {
+            throw new EscalationNotDueException("the next step is due after " + next.afterDays() + " days and agent "
+                    + id + " has " + days + " so far");
+        }
+        AgentConfig up = agent.escalated(next, policy);
+        store.save(up, actor);
+        return view(up);
     }
 
     // ---- queries ----
@@ -125,7 +152,9 @@ public class AgentService implements ManageAgents, QueryAgents {
 
     @Override
     public LimitsView limits() {
-        return new LimitsView(policy.minimumCapital(), policy.minOrderAmount(), policy.maxWeightPerAsset());
+        var scaling = policy.scaling();
+        return new LimitsView(policy.minimumCapital(), policy.minOrderAmount(), policy.maxWeightPerAsset(),
+                scaling.maxCapitalPerAgent(), scaling.maxGrowthFactor(), scaling.minDaysBetweenSteps());
     }
 
     @Override

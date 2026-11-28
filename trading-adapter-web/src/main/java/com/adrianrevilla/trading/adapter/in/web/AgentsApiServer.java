@@ -43,6 +43,7 @@ import java.util.regex.Pattern;
  * PUT  /api/agents/{id}            change params, universe, capital or steps
  * POST /api/agents/{id}/stop       stop sending new orders (positions are kept)
  * POST /api/agents/{id}/resume     send orders again from the next cycle
+ * POST /api/agents/{id}/escalate   confirm the next escalation step (409 if none is left or it is not due yet)
  * GET  /api/agents/{id}/audit      who changed what
  * </pre>
  *
@@ -159,7 +160,8 @@ public final class AgentsApiServer {
             reply(ex, 403, Map.of("error", e.getMessage()));
         } catch (ManageMode.SwitchLockedException e) {
             reply(ex, 423, Map.of("error", e.getMessage()));
-        } catch (ManageAgents.AgentAlreadyExistsException | ManageMode.ModeNotAvailableException e) {
+        } catch (ManageAgents.AgentAlreadyExistsException | ManageAgents.EscalationNotDueException
+                 | ManageMode.ModeNotAvailableException e) {
             reply(ex, 409, Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
             reply(ex, 400, Map.of("error", String.valueOf(e.getMessage())));
@@ -220,6 +222,9 @@ public final class AgentsApiServer {
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("resume")) {
             allow(method, "POST");
             reply(ex, 200, commands.resume(p[3], actor(ex)));
+        } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("escalate")) {
+            allow(method, "POST");
+            reply(ex, 200, commands.escalate(p[3], actor(ex)));
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("audit")) {
             allow(method, "GET");
             reply(ex, 200, queries.audit(p[3]));

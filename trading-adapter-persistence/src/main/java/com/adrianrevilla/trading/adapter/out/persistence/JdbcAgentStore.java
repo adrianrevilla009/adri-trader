@@ -34,7 +34,8 @@ public class JdbcAgentStore implements AgentStore {
     public JdbcAgentStore(DataSource dataSource, CapitalPolicy policy) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.tx = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-        this.policy = Objects.requireNonNull(policy, "policy");
+        // what is stored loads whatever the scaling limits say today: a tighter limit must not make an agent unreadable
+        this.policy = Objects.requireNonNull(policy, "policy").withoutScaling();
     }
 
     @Override
@@ -155,6 +156,12 @@ public class JdbcAgentStore implements AgentStore {
     public Optional<AgentConfig> find(String id) {
         List<AgentConfig> found = query("WHERE id = ?", id);
         return found.stream().findFirst();
+    }
+
+    @Override
+    public Optional<java.time.Instant> createdAt(String id) {
+        return jdbc.query("SELECT created_at FROM agent WHERE id = ?", (rs, i) -> rs.getTimestamp(1).toInstant(), id)
+                .stream().findFirst();
     }
 
     @Override

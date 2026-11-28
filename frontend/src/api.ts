@@ -74,6 +74,7 @@ export function createApi(baseUrl: string, token: string, actor?: string) {
     updateAgent: (id: string, body: UpdateAgentBody) => request<Agent>("PUT", `/api/agents/${enc(id)}`, body),
     stopAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/stop`),
     resumeAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/resume`),
+    escalateAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/escalate`),
     audit: (id: string) => request<AuditEntry[]>("GET", `/api/agents/${enc(id)}/audit`),
   };
 }

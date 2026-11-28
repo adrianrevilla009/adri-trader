@@ -17,6 +17,9 @@ public interface AgentStore {
     /** Only agents that send orders (state ACTIVE), ordered by id. */
     List<AgentConfig> findActive();
 
+    /** When the agent was first stored; the clock of its escalation steps. Empty when there is no such agent. */
+    Optional<java.time.Instant> createdAt(String id);
+
     /** Audit rows of one agent, oldest first. */
     List<AgentAuditEntry> audit(String agentId);
 

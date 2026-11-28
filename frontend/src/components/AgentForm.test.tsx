@@ -16,7 +16,14 @@ const strategies: Strategy[] = [
     ],
   },
 ];
-const limits: Limits = { minimumCapital: 40, minOrderAmount: 10, maxWeightPerAsset: 0.25 };
+const limits: Limits = {
+  minimumCapital: 40,
+  minOrderAmount: 10,
+  maxWeightPerAsset: 0.25,
+  maxCapitalPerAgent: 1000,
+  maxGrowthFactor: 2,
+  minDaysBetweenSteps: 90,
+};
 const instruments = ["IE00B4L5Y983", "IE00B5BMR087"];
 
 function setup(initial?: Agent) {
@@ -29,6 +36,13 @@ function setup(initial?: Agent) {
 }
 
 describe("AgentForm (create)", () => {
+  it("shows the scaling limits the server enforces, so a person does not have to guess them", () => {
+    setup();
+    expect(screen.getByText(/capital máximo 1000 por agente/)).toBeInTheDocument();
+    expect(screen.getByText(/como mucho ×2/)).toBeInTheDocument();
+    expect(screen.getByText(/al menos 90 días entre pasos/)).toBeInTheDocument();
+  });
+
   it("builds the parameter fields from the chosen strategy with their defaults", async () => {
     const { user } = setup();
 

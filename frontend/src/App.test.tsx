@@ -28,12 +28,20 @@ function fakeApi(agents: Agent[] = [trendAgent]): { api: Api; mocks: Record<stri
       { id: "trend", name: "Trend", description: "t", params: [{ name: "window", description: "Días", defaultValue: 200, min: 20, max: 400, integer: true }] },
     ]),
     instruments: vi.fn().mockResolvedValue(["IE00B4L5Y983", "IE00B5BMR087"]),
-    limits: vi.fn().mockResolvedValue({ minimumCapital: 40, minOrderAmount: 10, maxWeightPerAsset: 0.25 }),
+    limits: vi.fn().mockResolvedValue({
+      minimumCapital: 40,
+      minOrderAmount: 10,
+      maxWeightPerAsset: 0.25,
+      maxCapitalPerAgent: 1000,
+      maxGrowthFactor: 2,
+      minDaysBetweenSteps: 90,
+    }),
     agents: vi.fn().mockResolvedValue(agents),
     createAgent: vi.fn().mockResolvedValue(trendAgent),
     updateAgent: vi.fn().mockResolvedValue(trendAgent),
     stopAgent: vi.fn().mockResolvedValue({ ...trendAgent, state: "STOPPED" }),
     resumeAgent: vi.fn().mockResolvedValue(trendAgent),
+    escalateAgent: vi.fn().mockResolvedValue({ ...trendAgent, capital: 80, steps: [] }),
     audit: vi.fn().mockResolvedValue([{ agentId: "trend-a", actor: "api:ui", field: "created", oldValue: null, newValue: "trend" }]),
   };
   return { api: mocks as unknown as Api, mocks };
@@ -179,6 +187,24 @@ describe("App", () => {
     render(<App api={api} />);
     expect(await screen.findByRole("button", { name: "Cambiar a PROD…" })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent("bloqueado");
+  });
+
+  it("asks before escalating, sends it once confirmed and shows the reason when the server says it is not due", async () => {
+    const withSteps: Agent = { ...trendAgent, steps: [{ afterDays: 90, capital: 80 }] };
+    const { api, mocks } = fakeApi([withSteps]);
+    mocks.escalateAgent!.mockRejectedValueOnce(new ApiError(409, "the next step is due after 90 days and agent trend-a has 3 so far"));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<App api={api} />);
+
+    await user.click(await screen.findByRole("button", { name: "Subir de paso trend-a" }));
+    expect(mocks.escalateAgent).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Subir de paso trend-a" }));
+    expect(confirm).toHaveBeenLastCalledWith("¿Subir el capital de trend-a de 40 a 80?");
+    expect(mocks.escalateAgent).toHaveBeenCalledWith("trend-a");
+    expect(await screen.findByRole("alert")).toHaveTextContent("due after 90 days");
+    confirm.mockRestore();
   });
 
   it("offers no way to PROD while the feature flag is off", async () => {
