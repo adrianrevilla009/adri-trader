@@ -68,9 +68,9 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
   it("enforces the scaling limits of ADR-0033 and never escalates before the time", async () => {
     const [isin] = await api.instruments();
     const limits = await api.limits();
-    expect(limits).toMatchObject({ maxCapitalPerAgent: 1000, maxGrowthFactor: 2, minDaysBetweenSteps: 90 });
+    expect(limits).toMatchObject({ maxCapitalPerAgent: 100, maxGrowthFactor: 2, minDaysBetweenSteps: 90 });
     const base = { id: "e2e-scale", strategyId: "trend", universe: [isin!], capital: 40, params: {}, steps: [] };
-    expect((await failure(api.createAgent({ ...base, capital: 1001 }))).status).toBe(400);
+    expect((await failure(api.createAgent({ ...base, capital: 101 }))).status).toBe(400);
     expect((await failure(api.createAgent({ ...base, steps: [{ afterDays: 30, capital: 60 }] }))).status).toBe(400);
     expect((await failure(api.createAgent({ ...base, steps: [{ afterDays: 90, capital: 81 }] }))).status).toBe(400);
     expect((await api.createAgent({ ...base, steps: [{ afterDays: 90, capital: 80 }] })).capital).toBe(40);

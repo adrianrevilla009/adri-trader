@@ -151,7 +151,7 @@ el límite de 20 escrituras por minuto con muchos agentes.
 - [ ] Restauración de copia de seguridad probada.
 - [ ] Verificada la lista de [`fase0-verificacion-etoro.md`](fase0-verificacion-etoro.md).
 - [ ] Gate 4 firmado con los criterios de la fase 4.
-- [ ] Tope de escalado definido por la persona responsable (ADR-0008): `TRADING_SCALING_MAX_CAPITAL`, `TRADING_SCALING_MAX_GROWTH_FACTOR` y `TRADING_SCALING_MIN_DAYS_BETWEEN_STEPS` (ADR-0033; el 1000 por defecto es provisional).
+- [ ] Tope de escalado definido por la persona responsable (ADR-0008): `TRADING_SCALING_MAX_CAPITAL`, `TRADING_SCALING_MAX_GROWTH_FACTOR` y `TRADING_SCALING_MIN_DAYS_BETWEEN_STEPS` (ADR-0033; el 100 por defecto es provisional).
 
 ## Escalado del capital (ADR-0033)
 

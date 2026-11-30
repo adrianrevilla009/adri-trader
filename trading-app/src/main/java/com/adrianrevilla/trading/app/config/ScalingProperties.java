@@ -16,7 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties("trading.scaling")
 public record ScalingProperties(
-        @DefaultValue("1000") BigDecimal maxCapitalPerAgent,
+        @DefaultValue("100") BigDecimal maxCapitalPerAgent,
         @DefaultValue("2") BigDecimal maxGrowthFactor,
         @DefaultValue("90") int minDaysBetweenSteps) {
 
