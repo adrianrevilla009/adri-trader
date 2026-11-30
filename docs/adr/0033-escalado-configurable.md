@@ -16,7 +16,7 @@ pasos de escalado como datos: nada imponía el ritmo ni el tope, y nada subía d
 - **Límites, por configuración** (`trading.scaling.*`, variables `TRADING_SCALING_*`, valores por defecto = ADR-0008):
   | Límite | Variable | Defecto | Efecto |
   | --- | --- | --- | --- |
-  | Tope de capital por agente | `TRADING_SCALING_MAX_CAPITAL` | 1000 | Ningún capital, inicial, de paso o editado, lo supera |
+  | Tope de capital por agente | `TRADING_SCALING_MAX_CAPITAL` | 100 | Ningún capital, inicial, de paso o editado, lo supera |
   | Salto máximo | `TRADING_SCALING_MAX_GROWTH_FACTOR` | 2 | Cada paso, y cada subida a mano, multiplica como mucho por esto |
   | Separación mínima | `TRADING_SCALING_MIN_DAYS_BETWEEN_STEPS` | 90 | El primer paso va ≥ N días tras el inicio y cada siguiente ≥ N días tras el anterior |
 - **El servidor lo impone siempre** (`ScalingPolicy` en el dominio, dentro de `CapitalPolicy`): al crear, al editar y al
@@ -37,5 +37,5 @@ pasos de escalado como datos: nada imponía el ritmo ni el tope, y nada subía d
 - **Límite conocido:** subir el capital «a mano» (editar) está acotado por el salto máximo y el tope, pero no por el tiempo:
   dos ediciones seguidas pueden duplicar dos veces. La separación en días solo se exige a los pasos. Para dinero real conviene
   que subir el capital sea solo por pasos (decisión pendiente del titular; entonces la edición solo podría bajarlo).
-- **El tope por defecto (1000 €) es provisional:** la ADR-0008 exige que lo fije el titular antes de la fase 5.
+- **El tope por defecto (100 €) es provisional:** la ADR-0008 exige que lo fije el titular antes de la fase 5.
 - **No verificado:** el comportamiento con una base de datos con agentes antiguos en un despliegue real.

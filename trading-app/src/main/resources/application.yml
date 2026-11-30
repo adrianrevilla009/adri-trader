@@ -73,7 +73,7 @@ trading:
   scaling:
     # How the capital of an agent may grow (ADR-0008, ADR-0033). Defaults: at most double, 90 days apart.
     # The ceiling is yours to choose before real money: it is the "tope fijado por el usuario".
-    max-capital-per-agent: ${TRADING_SCALING_MAX_CAPITAL:1000}
+    max-capital-per-agent: ${TRADING_SCALING_MAX_CAPITAL:100}
     max-growth-factor: ${TRADING_SCALING_MAX_GROWTH_FACTOR:2}
     min-days-between-steps: ${TRADING_SCALING_MIN_DAYS_BETWEEN_STEPS:90}
   prod:

@@ -254,3 +254,8 @@
 - Cambio: botón «Subir de paso» con confirmación en la pantalla, los límites en el formulario, el contrato `escalateNotDue` y la ADR-0033 con su runbook.
 - Por qué: que la confirmación de una persona (ADR-0008) tenga un sitio donde hacerse y que se vean los límites que impone el servidor.
 - Cómo comprobarlo: `npm test` en `frontend/` (62 pruebas) y la sección «Escalado del capital» del runbook.
+
+51.
+- Cambio: el tope de capital por agente por defecto baja de 1000 a 100 € (`ScalingProperties`, `application.yml`, `.env.example`, `docker-compose.yml`, ADR-0033, runbook y e2e).
+- Por qué: en la fase de demo queremos probar con poco y ser conservadores; el tope real lo fijas tú antes de la fase 5.
+- Cómo comprobarlo: `make e2e` y `GET /api/limits` devuelve `maxCapitalPerAgent` 100.
