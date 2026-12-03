@@ -219,6 +219,17 @@ class StrategyBoundaryTest {
     }
 
     @Test
+    void swingNeverKeepsMoreHoldersThanMaxPositionsEvenIfTheBrokerStillHoldsMore() {
+        // a sale that did not happen (e.g. no bar that day) can leave more positions than slots: the weights must stay <= 100 %
+        var s = snap(Map.of(A, bars(upThenTwoDrops()), B, bars(upThenTwoDrops())));
+        var both = new PortfolioState(Map.of(A, BigDecimal.ONE, B, BigDecimal.ONE), BigDecimal.ZERO,
+                Map.of(A, END.minusDays(3), B, END.minusDays(3)));
+        var weights = swing(10, 10, 0, 10, 1, A, B).decide(s, both).weights();
+        assertThat(weights).containsOnlyKeys(A); // the first in the universe order keeps the slot
+        assertThat(weights.get(A)).isEqualByComparingTo("1");
+    }
+
+    @Test
     void swingExitsOnRsiOnTimeOrBelowTheAverageAndDoesNotReenterTheSameDay() {
         LocalDate asOf = END;
         var drop = snap(Map.of(A, bars(upThenTwoDrops())));

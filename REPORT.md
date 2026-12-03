@@ -259,3 +259,8 @@
 - Cambio: el tope de capital por agente por defecto baja de 1000 a 100 € (`ScalingProperties`, `application.yml`, `.env.example`, `docker-compose.yml`, ADR-0033, runbook y e2e).
 - Por qué: en la fase de demo queremos probar con poco y ser conservadores; el tope real lo fijas tú antes de la fase 5.
 - Cómo comprobarlo: `make e2e` y `GET /api/limits` devuelve `maxCapitalPerAgent` 100.
+
+52.
+- Cambio: verificación en demo y en casa: ids de eToro en `recommended.csv` (18), `SwingRsi` limita los titulares a `maxPositions`, ADR-0040 (comisión fija), `fase0-verificacion-etoro.md`, README y resultados de fase 2.
+- Por qué: cerrar lo «no comprobado» con datos reales de la demo (cierre, límites, costes, BCE, backtest volátil) y anotar lo que sigue pendiente.
+- Cómo comprobarlo: `StrategyBoundaryTest` y `Catalog*Test` en verde; leer la sección «Verificación en casa» de `docs/fase0-verificacion-etoro.md`.

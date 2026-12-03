@@ -1,6 +1,8 @@
 # Recommended starting universe (ADR-0034): liquid stocks and UCITS ETFs of several sectors and markets.
-# UNVERIFIED: ISINs and Yahoo tickers written from public knowledge, not checked against eToro. An empty broker id means the
-# instrument feeds data and backtests but no agent can trade it until its eToro id is filled in from the screen.
+# UNVERIFIED: ISINs and Yahoo tickers written from public knowledge, not checked against eToro.
+# eToro ids checked on the demo account on 2026-12-03 by symbol AND name (eToro does not return ISINs): 21 of 25. EUNK, SXRV, QDVG and QDVF
+# do not exist on eToro (an empty id means the instrument feeds data and backtests but no agent can trade it). SAP.DE and SIE.DE are
+# listed on FRA (Frankfurt), not Xetra, on eToro; ASML uses the Euronext Amsterdam listing (ASML.NV).
 # Only instruments missing from the catalogue are added; nothing already there is overwritten.
 # isin;exchange;currency;type;name;sector;yahoo ticker;eToro id
 IE00B4L5Y983;XETRA;EUR;ETF;iShares Core MSCI World UCITS ETF (Acc);Global equity (benchmark);EUNL.DE;15348
@@ -8,23 +10,23 @@ IE00B5BMR087;XETRA;EUR;ETF;iShares Core S&P 500 UCITS ETF (Acc);US equity;SXR8.D
 IE00BKM4GZ66;XETRA;EUR;ETF;iShares Core MSCI EM IMI UCITS ETF (Acc);Emerging markets;IS3N.DE;2914
 IE00B4K48X80;XETRA;EUR;ETF;iShares Core MSCI Europe UCITS ETF (Acc);European equity;EUNK.DE;
 IE00B53SZB19;XETRA;EUR;ETF;iShares Nasdaq 100 UCITS ETF (Acc);US technology;SXRV.DE;
-IE00BMC38736;XETRA;EUR;ETF;VanEck Semiconductor UCITS ETF;Semiconductors;VVSM.DE;
-IE00B3WJKG14;XETRA;EUR;ETF;iShares S&P 500 Information Technology Sector UCITS ETF;Information technology;QDVE.DE;
+IE00BMC38736;XETRA;EUR;ETF;VanEck Semiconductor UCITS ETF;Semiconductors;VVSM.DE;2905
+IE00B3WJKG14;XETRA;EUR;ETF;iShares S&P 500 Information Technology Sector UCITS ETF;Information technology;QDVE.DE;2944
 IE00B43HR379;XETRA;EUR;ETF;iShares S&P 500 Health Care Sector UCITS ETF;Health care;QDVG.DE;
 IE00B42NKQ00;XETRA;EUR;ETF;iShares S&P 500 Energy Sector UCITS ETF;Energy;QDVF.DE;
-US67066G1040;US;USD;STOCK;NVIDIA;Semiconductors;NVDA;
-US0079031078;US;USD;STOCK;Advanced Micro Devices;Semiconductors;AMD;
-US5949181045;US;USD;STOCK;Microsoft;Software;MSFT;
-US0378331005;US;USD;STOCK;Apple;Technology hardware;AAPL;
-US0231351067;US;USD;STOCK;Amazon;Consumer discretionary;AMZN;
-US88160R1014;US;USD;STOCK;Tesla;Automobiles;TSLA;
-US30303M1027;US;USD;STOCK;Meta Platforms;Communication services;META;
-US5324571083;US;USD;STOCK;Eli Lilly;Health care;LLY;
-US91324P1021;US;USD;STOCK;UnitedHealth Group;Health care;UNH;
-US46625H1005;US;USD;STOCK;JPMorgan Chase;Financials;JPM;
-US30231G1022;US;USD;STOCK;Exxon Mobil;Energy;XOM;
-NL0010273215;EURONEXT;EUR;STOCK;ASML Holding;Semiconductors;ASML.AS;
-DE0007164600;XETRA;EUR;STOCK;SAP;Software;SAP.DE;
-FR0000121014;EURONEXT;EUR;STOCK;LVMH;Consumer discretionary;MC.PA;
-DK0062498333;COPENHAGEN;DKK;STOCK;Novo Nordisk B;Health care;NOVO-B.CO;
-DE0007236101;XETRA;EUR;STOCK;Siemens;Industrials;SIE.DE;
+US67066G1040;US;USD;STOCK;NVIDIA;Semiconductors;NVDA;1137
+US0079031078;US;USD;STOCK;Advanced Micro Devices;Semiconductors;AMD;1832
+US5949181045;US;USD;STOCK;Microsoft;Software;MSFT;1004
+US0378331005;US;USD;STOCK;Apple;Technology hardware;AAPL;1001
+US0231351067;US;USD;STOCK;Amazon;Consumer discretionary;AMZN;1005
+US88160R1014;US;USD;STOCK;Tesla;Automobiles;TSLA;1111
+US30303M1027;US;USD;STOCK;Meta Platforms;Communication services;META;1003
+US5324571083;US;USD;STOCK;Eli Lilly;Health care;LLY;1567
+US91324P1021;US;USD;STOCK;UnitedHealth Group;Health care;UNH;1032
+US46625H1005;US;USD;STOCK;JPMorgan Chase;Financials;JPM;1023
+US30231G1022;US;USD;STOCK;Exxon Mobil;Energy;XOM;1036
+NL0010273215;EURONEXT;EUR;STOCK;ASML Holding;Semiconductors;ASML.AS;4509
+DE0007164600;XETRA;EUR;STOCK;SAP;Software;SAP.DE;1202
+FR0000121014;EURONEXT;EUR;STOCK;LVMH;Consumer discretionary;MC.PA;1253
+DK0062498333;COPENHAGEN;DKK;STOCK;Novo Nordisk B;Health care;NOVO-B.CO;2260
+DE0007236101;XETRA;EUR;STOCK;Siemens;Industrials;SIE.DE;1200

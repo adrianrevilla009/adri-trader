@@ -55,14 +55,14 @@ class CatalogContextTest {
     void theRecommendedUniverseIsSeededAndOnlyWhatHasAnEtoroIdIsTradable() throws Exception {
         JsonNode all = JSON.readTree(call("GET", "/api/catalog", null).body());
         assertThat(all.size()).isGreaterThan(20);
-        // the three ETFs verified in the demo: the one from the environment and two from the recommended list
+        // the instruments with an eToro id verified in the demo are tradable; the ones eToro does not list are not
         // (the other tests of this class may add more ids, and the database is shared)
         var tradable = new java.util.ArrayList<String>();
         JSON.readTree(call("GET", "/api/instruments", null).body()).forEach(n -> tradable.add(n.asText()));
         assertThat(tradable).contains("IE00B4L5Y983", "IE00B5BMR087", "IE00BKM4GZ66")
-                .doesNotContain("US67066G1040", "NL0010273215");
+                .contains("US67066G1040", "NL0010273215").doesNotContain("IE00B53SZB19", "IE00B43HR379");
         JsonNode nvda = JSON.readTree(call("GET", "/api/catalog/US67066G1040", null).body());
-        assertThat(nvda.get("tradable").asBoolean()).isFalse();
+        assertThat(nvda.get("tradable").asBoolean()).isTrue();
         assertThat(nvda.get("type").asText()).isEqualTo("STOCK");
         assertThat(nvda.get("currency").asText()).isEqualTo("USD");
     }
@@ -70,18 +70,18 @@ class CatalogContextTest {
     @Test
     void anInstrumentBecomesTradableWhenItsEtoroIdIsSetAndAgentsCanUseItThenNotWhileInUse() throws Exception {
         String body = """
-                {"id":"nvda-bot","strategyId":"trend","universe":["US0378331005"],"capital":40}""";
-        assertThat(call("POST", "/api/agents", body).statusCode()).isEqualTo(400); // AAPL has no eToro id yet
+                {"id":"nvda-bot","strategyId":"trend","universe":["IE00B4K48X80"],"capital":40}""";
+        assertThat(call("POST", "/api/agents", body).statusCode()).isEqualTo(400); // EUNK does not exist on eToro: no id
 
-        assertThat(call("PUT", "/api/catalog/US0378331005", "{\"brokerId\":4238}").statusCode()).isEqualTo(200);
+        assertThat(call("PUT", "/api/catalog/IE00B4K48X80", "{\"brokerId\":4238}").statusCode()).isEqualTo(200);
         assertThat(call("POST", "/api/agents", body).statusCode()).isEqualTo(201);
         assertThat(agents.find("nvda-bot")).isPresent();
 
         // an agent uses it now: it cannot be deactivated or lose its id
-        assertThat(call("PUT", "/api/catalog/US0378331005", "{\"active\":false}").statusCode()).isEqualTo(409);
-        assertThat(call("PUT", "/api/catalog/US0378331005", "{\"clearBrokerId\":true}").statusCode()).isEqualTo(409);
+        assertThat(call("PUT", "/api/catalog/IE00B4K48X80", "{\"active\":false}").statusCode()).isEqualTo(409);
+        assertThat(call("PUT", "/api/catalog/IE00B4K48X80", "{\"clearBrokerId\":true}").statusCode()).isEqualTo(409);
 
-        var audit = JSON.readTree(call("GET", "/api/catalog/US0378331005/audit", null).body());
+        var audit = JSON.readTree(call("GET", "/api/catalog/IE00B4K48X80/audit", null).body());
         assertThat(audit.get(audit.size() - 1).get("field").asText()).isEqualTo("brokerId");
         assertThat(audit.get(audit.size() - 1).get("actor").asText()).isEqualTo("api:tester");
     }

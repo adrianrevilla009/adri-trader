@@ -53,3 +53,17 @@ TRADING_INGESTION_RUN_ON_STARTUP=true
 ```
 
 `YahooBarSource` solo hace peticiones GET. La carga es idempotente (upsert), guarda el dato en bruto y el limpio por separado y registra las incidencias de calidad.
+
+## Segunda ejecución (2026-12-03, universo volátil y `breakout`)
+
+Datos de Yahoo ya en la base de datos (exportados a CSV), 7 acciones de EE. UU. (NVDA, AMD, TSLA, META, AMZN, MSFT, AAPL) y QDVE, benchmark EUNL, diseño 2015-12-03 a 2023-12-03, holdout sin abrir. Costes 10 pb de spread y 5 de deslizamiento.
+
+| Estrategia | Ventanas ganadas (6) | Cumple |
+| --- | --- | --- |
+| trend | 50 % | no |
+| momentum | 33 % | no |
+| vol-target | 50 % | no |
+| swing | 33 % | no |
+| breakout | 50 % | no |
+
+Benchmark: CAGR 9,63 %, Sharpe 0,64, caída máxima 33,63 %. **No fiable:** el informe marca 727 incidencias críticas (548 huecos, que son festivos de EE. UU. frente al calendario de Xetra, y 179 saltos de precio), el CLI mezcla USD y EUR sin convertir y no incluye la comisión fija de 1 USD de las acciones ([ADR-0040](adr/0040-comision-fija-por-operacion.md)). Aun así, ninguna estrategia llega al 70 %: el resultado válido sigue siendo abandonar la familia o quedarse con un ETF global (ADR-0014). Encontró un fallo de `SwingRsi` (más del 100 % de peso si quedaban posiciones sin vender), ya corregido.
