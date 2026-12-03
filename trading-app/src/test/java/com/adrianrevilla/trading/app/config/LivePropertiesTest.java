@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.adrianrevilla.trading.adapter.out.brokeretoro.EToroConfig;
+import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import com.adrianrevilla.trading.core.domain.Isin;
 import java.math.BigDecimal;
 import java.util.List;
@@ -74,7 +75,12 @@ class LivePropertiesTest {
     void liveIsOffByDefaultAndTheIsinOnlySeedsTheFirstAgent() {
         var p = bind("trading.live", LiveProperties.class, Map.of("trading.live.enabled", "false"));
         assertThat(p.enabled()).isFalse();
-        assertThat(p.capital()).isEqualByComparingTo("40");
+        // no capital configured: the first agent gets the smallest capital the rules accept (10 / 0.25 = 40)
+        assertThat(p.capital()).isNull();
+        var policy = new CapitalPolicy(BigDecimal.TEN, new BigDecimal("0.25"));
+        assertThat(p.capitalOrMinimum(policy)).isEqualByComparingTo("40");
+        assertThat(new LiveProperties(false, "a", "buy-and-hold", "", new BigDecimal("75"), "").capitalOrMinimum(policy))
+                .isEqualByComparingTo("75");
         assertThat(p.strategy()).isEqualTo("buy-and-hold");
         // agents now live in the database (ADR-0030): with no isin the cycle starts and simply seeds nothing
         assertThat(new LiveProperties(true, "a", "buy-and-hold", "", BigDecimal.TEN, "").isin()).isEmpty();

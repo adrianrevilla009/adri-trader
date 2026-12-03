@@ -71,6 +71,8 @@ services:
       TRADING_ARENA_ENABLED: "true"
       TRADING_LIVE_ENABLED: ${TRADING_LIVE_ENABLED:-false}
       ARENA_START_DATE: ${ARENA_START_DATE:-}
+      TRADING_LIVE_CAPITAL: ${TRADING_LIVE_CAPITAL:-}
+      TRADING_ARENA_CAPITAL: ${TRADING_ARENA_CAPITAL:-}
       # Reachable only on the private network (the port is not published). Loopback inside the container still works
       # for the image healthcheck.
       MONITORING_BIND_ADDRESS: 0.0.0.0

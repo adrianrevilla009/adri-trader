@@ -11,6 +11,7 @@ import com.adrianrevilla.trading.application.service.ArenaDayService;
 import com.adrianrevilla.trading.application.service.DailyIngestionService;
 import com.adrianrevilla.trading.arena.adapter.out.report.FileArenaReportPublisher;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
+import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.data.application.IngestionService;
 import com.adrianrevilla.trading.data.application.port.out.BarRepository;
@@ -78,9 +79,9 @@ public class DataConfig {
     @Bean
     @ConditionalOnProperty(name = "trading.arena.enabled", havingValue = "true")
     ScheduledArena scheduledArena(BarRepository repository, ArenaJournal journal, Alerter alerter,
-            IngestionProperties ingestion, ArenaProperties props) {
+            IngestionProperties ingestion, ArenaProperties props, CapitalPolicy capitalPolicy) {
         RunArenaDay job = new ArenaDayService(repository, ingestion.isins().stream().map(Isin::new).toList(),
-                new Isin(props.benchmark()), "XETRA", props.capital(), journal, alerter,
+                new Isin(props.benchmark()), "XETRA", props.capitalOrMinimum(capitalPolicy), journal, alerter,
                 new FileArenaReportPublisher(Path.of(props.reportDir())), props.start());
         return new ScheduledArena(job);
     }

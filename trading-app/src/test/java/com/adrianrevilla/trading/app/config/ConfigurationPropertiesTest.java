@@ -3,6 +3,7 @@ package com.adrianrevilla.trading.app.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,19 @@ class ConfigurationPropertiesTest {
                 .isInstanceOf(java.time.format.DateTimeParseException.class);
         assertThatThrownBy(() -> new ArenaProperties(false, "", BigDecimal.ZERO, "r", ""))
                 .hasMessageContaining("capital must be positive");
+    }
+
+    @Test
+    void arenaCapitalDefaultsToTheSmallestTheRulesAccept() {
+        var p = bind("trading.arena", ArenaProperties.class, java.util.Map.of("trading.arena.enabled", "false"));
+        assertThat(p.capital()).isNull();
+        var policy = new CapitalPolicy(BigDecimal.TEN, new BigDecimal("0.25"));
+        assertThat(p.capitalOrMinimum(policy)).isEqualByComparingTo("40");
+        var blank = bind("trading.arena", ArenaProperties.class,
+                java.util.Map.of("trading.arena.enabled", "false", "trading.arena.capital", ""));
+        assertThat(blank.capitalOrMinimum(policy)).isEqualByComparingTo("40");
+        assertThat(new ArenaProperties(false, "", new BigDecimal("100"), "r", "").capitalOrMinimum(policy))
+                .isEqualByComparingTo("100");
     }
 
     @Test
