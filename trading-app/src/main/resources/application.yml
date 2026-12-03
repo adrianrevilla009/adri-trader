@@ -37,6 +37,10 @@ management:
       endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
 
 trading:
+  currency:
+    # Base currency of the bot (ADR-0035): capital, order limits, risk, valuation and prices. It must be the currency of the
+    # broker account. The eToro demo account is USD (verified); use EUR for an account in euros.
+    base: ${TRADING_CURRENCY_BASE:USD}
   # Risk limits live in configuration, not code. Changing the starting values requires an ADR (ADR-0016).
   risk:
     max-weight-per-asset: 0.25

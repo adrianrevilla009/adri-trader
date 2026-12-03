@@ -14,6 +14,12 @@
 - **ETF en EUR (Xetra) con cuenta EUR:** en principio no hace falta convertir. Las fuentes consultadas no coinciden del todo en
   si se cobra conversión en ETF; **hay que verlo en la página de comisiones de la región del usuario.**
 
+## Cómo lo trata el bot (ADR-0035)
+
+Hay una **moneda base** (`trading.currency.base`, por defecto USD, la de la cuenta demo). Todo importe del bot está en ella. Los
+precios de cada instrumento se guardan en su moneda y se convierten al leerlos con el tipo diario (Yahoo, `EURUSD=X`...), así que
+una acción en euros vista desde USD sube o baja con el cambio. **No** modela todavía la comisión de conversión de eToro.
+
 ## Por qué importa al bot
 
 1. El libro de cuentas deriva unidades como importe / precio, así que el broker debe informar del precio en la **moneda de la cuenta**

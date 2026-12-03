@@ -63,6 +63,11 @@ public class YahooBarSource implements BarSource {
         if (ticker == null) {
             throw new IOException("No Yahoo ticker configured for " + isin.value());
         }
+        return fetchTicker(ticker);
+    }
+
+    /** The daily bars of a Yahoo symbol, in four-year chunks, GET only. Also used for currency pairs (EURUSD=X). */
+    public List<Bar> fetchTicker(String ticker) throws IOException {
         TreeMap<LocalDate, Bar> byDate = new TreeMap<>();
         for (int year = fromYear; year <= today.getYear(); year += CHUNK_YEARS) {
             long p1 = LocalDate.of(year, 1, 1).atStartOfDay().toEpochSecond(ZoneOffset.UTC);
@@ -105,12 +110,14 @@ public class YahooBarSource implements BarSource {
         JsonNode r = result.get(0);
         JsonNode quote = r.path("indicators").path("quote").path(0);
         JsonNode ts = r.path("timestamp");
+        long gmtOffset = r.path("meta").path("gmtoffset").asLong(0);
         for (int i = 0; i < ts.size(); i++) {
             if (quote.path("close").path(i).isNull() || quote.path("open").path(i).isNull()
                     || quote.path("high").path(i).isNull() || quote.path("low").path(i).isNull()) {
                 continue;
             }
-            LocalDate date = Instant.ofEpochSecond(ts.get(i).asLong()).atZone(ZoneOffset.UTC).toLocalDate();
+            // the session date is the date at the exchange: shift the UTC timestamp by the exchange offset Yahoo reports
+            LocalDate date = Instant.ofEpochSecond(ts.get(i).asLong() + gmtOffset).atZone(ZoneOffset.UTC).toLocalDate();
             out.put(date, new Bar(date, dec(quote, "open", i), dec(quote, "high", i), dec(quote, "low", i),
                     dec(quote, "close", i), quote.path("volume").path(i).asLong(0)));
         }

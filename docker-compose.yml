@@ -71,6 +71,7 @@ services:
       TRADING_ARENA_ENABLED: "true"
       TRADING_LIVE_ENABLED: ${TRADING_LIVE_ENABLED:-false}
       ARENA_START_DATE: ${ARENA_START_DATE:-}
+      TRADING_CURRENCY_BASE: ${TRADING_CURRENCY_BASE:-USD}
       TRADING_LIVE_CAPITAL: ${TRADING_LIVE_CAPITAL:-}
       TRADING_ARENA_CAPITAL: ${TRADING_ARENA_CAPITAL:-}
       # Reachable only on the private network (the port is not published). Loopback inside the container still works
