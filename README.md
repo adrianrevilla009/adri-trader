@@ -119,7 +119,8 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [x] Catálogo de instrumentos en la base de datos, gestionado por la API, con el universo recomendado como semilla (ADR-0034).
 - [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
-- [ ] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra; falta decidir cómo tratar el cierre de una de ellas (arrastrar el último precio o dejar fuera ese instrumento ese día).
+- [x] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra: decidido y documentado en [ADR-0036](docs/adr/0036-dias-con-varias-bolsas.md) (no se arrastran precios).
+- [ ] Que el aviso de «sin datos» distinga un festivo esperado de la bolsa (con su calendario) de un dato que falta de verdad, para no generar ruido.
 - [x] Ciclo diario después del cierre de EE. UU.: ingesta 22:15, ciclo 22:30 y arena 22:45 (Berlín), configurables con `TRADING_INGESTION_CRON`, `TRADING_LIVE_CRON` y `TRADING_ARENA_CRON`. Sin verificar que Yahoo ya publique la barra del día a esa hora.
 - [ ] Dividendos en efectivo de las acciones en el libro.
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
