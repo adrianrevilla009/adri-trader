@@ -50,13 +50,18 @@ public class ApiConfig {
     @Bean(initMethod = "start", destroyMethod = "stop")
     @ConditionalOnExpression("!'${trading.api.token:}'.isEmpty()")
     AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, InstrumentService instruments,
-            ApiProperties api) throws IOException {
+            ApiProperties api, javax.sql.DataSource dataSource, CurrencyProperties currency, Clock clock)
+            throws IOException {
         ManageAgents commands = agents;
         QueryAgents queries = agents;
         ManageMode modes = mode;
         ManageInstruments catalogCommands = instruments;
         QueryInstruments catalogQueries = instruments;
         return new AgentsApiServer(commands, queries, modes, catalogCommands, catalogQueries, api.token(), api.port(),
-                api.allowedOrigin(), api.bindAddress());
+                api.allowedOrigin(), api.bindAddress())
+                // the books are in the base currency; the tax report converts them with the official ECB rates (ADR-0039)
+                .withTaxReport(new com.adrianrevilla.trading.application.service.TaxReportService(
+                        new com.adrianrevilla.trading.adapter.out.persistence.JdbcTaxTradeSource(dataSource,
+                                currency.base()), clock));
     }
 }
