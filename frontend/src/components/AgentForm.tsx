@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { Agent, CreateAgentBody, Limits, Strategy, UpdateAgentBody } from "../types";
+import type { Agent, CatalogInstrument, CreateAgentBody, Limits, Strategy, UpdateAgentBody } from "../types";
 
 export type FormResult =
   | { kind: "create"; body: CreateAgentBody }
@@ -8,6 +8,8 @@ export type FormResult =
 interface Props {
   strategies: Strategy[];
   instruments: string[];
+  /** Names and markets to show next to each ISIN; optional. */
+  catalog?: CatalogInstrument[];
   limits: Limits;
   /** When given the form edits this agent: its id and strategy cannot change. */
   initial?: Agent;
@@ -23,6 +25,11 @@ interface StepRow {
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
+function labelOf(catalog: CatalogInstrument[], isin: string): string {
+  const found = catalog.find((i) => i.isin === isin);
+  return found === undefined ? isin : `${isin} · ${found.name} (${found.exchange}, ${found.currency})`;
+}
+
 function defaultsOf(strategy: Strategy | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   for (const p of strategy?.params ?? []) {
@@ -35,7 +42,7 @@ function defaultsOf(strategy: Strategy | undefined): Record<string, string> {
  * Create or edit an agent. The parameter fields are built from the strategy catalog, so a new strategy in the backend
  * shows up here without any change. The checks here only save a round trip: the server validates everything again.
  */
-export function AgentForm({ strategies, instruments, limits, initial, busy = false, onSubmit, onCancel }: Props) {
+export function AgentForm({ strategies, instruments, catalog = [], limits, initial, busy = false, onSubmit, onCancel }: Props) {
   const editing = initial !== undefined;
   const [id, setId] = useState(initial?.id ?? "");
   const [strategyId, setStrategyId] = useState(initial?.strategyId ?? strategies[0]?.id ?? "");
@@ -172,7 +179,7 @@ export function AgentForm({ strategies, instruments, limits, initial, busy = fal
         {instruments.map((isin) => (
           <label key={isin} className="check">
             <input aria-label={isin} type="checkbox" checked={universe.includes(isin)} onChange={() => toggleInstrument(isin)} />
-            {isin}
+            {labelOf(catalog, isin)}
             {universe.includes(isin) && <span className="badge">{universe.indexOf(isin) + 1}</span>}
           </label>
         ))}

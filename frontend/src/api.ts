@@ -1,12 +1,16 @@
 import type {
+  AddInstrumentBody,
   Agent,
   AuditEntry,
+  CatalogAuditEntry,
+  CatalogInstrument,
   CreateAgentBody,
   Limits,
   ModeInfo,
   ProdChallenge,
   Strategy,
   UpdateAgentBody,
+  UpdateInstrumentBody,
 } from "./types";
 
 /** An error answered by the backend: the status and the message of {"error": "..."}. */
@@ -68,6 +72,11 @@ export function createApi(baseUrl: string, token: string, actor?: string) {
       request<ModeInfo>("POST", "/api/system/prod/confirm", { challengeId, code, phrase }),
     strategies: () => request<Strategy[]>("GET", "/api/strategies"),
     instruments: () => request<string[]>("GET", "/api/instruments"),
+    catalog: () => request<CatalogInstrument[]>("GET", "/api/catalog"),
+    addInstrument: (body: AddInstrumentBody) => request<CatalogInstrument>("POST", "/api/catalog", body),
+    updateInstrument: (isin: string, body: UpdateInstrumentBody) =>
+      request<CatalogInstrument>("PUT", `/api/catalog/${enc(isin)}`, body),
+    instrumentAudit: (isin: string) => request<CatalogAuditEntry[]>("GET", `/api/catalog/${enc(isin)}/audit`),
     limits: () => request<Limits>("GET", "/api/limits"),
     agents: () => request<Agent[]>("GET", "/api/agents"),
     createAgent: (body: CreateAgentBody) => request<Agent>("POST", "/api/agents", body),
