@@ -69,4 +69,28 @@ class YahooBarSourceTest {
                 LocalDate.parse("2005-01-01"));
         assertThatThrownBy(() -> nothing.fetch(ISIN)).isInstanceOf(IOException.class).hasMessageContaining("no data");
     }
+
+    @Test
+    void theSessionDateIsTheDateAtTheExchangeAndTheTickerComesFromAFunction() throws Exception {
+        // a bar stamped 2020-01-02 23:00 UTC on an exchange 9 hours ahead (Tokyo) is the session of 2020-01-03
+        String tokyo = "{\"chart\":{\"result\":[{\"meta\":{\"gmtoffset\":32400},\"timestamp\":[1578006000],"
+                + "\"indicators\":{\"quote\":[{\"open\":[1.0],\"high\":[2.0],\"low\":[0.5],\"close\":[1.5],"
+                + "\"volume\":[10]}]}}],\"error\":null}}";
+        server.removeContext("/");
+        server.createContext("/", ex -> {
+            byte[] body = (ex.getRequestURI().getRawQuery().contains("period1=1577836800") ? tokyo : EMPTY)
+                    .getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, body.length);
+            ex.getResponseBody().write(body);
+            ex.close();
+        });
+        var fromFunction = new YahooBarSource("http://127.0.0.1:" + server.getAddress().getPort(),
+                isin -> isin.equals(ISIN) ? java.util.Optional.of("7203.T") : java.util.Optional.of(" "), 2020,
+                LocalDate.parse("2026-11-20"));
+
+        assertThat(fromFunction.fetch(ISIN)).singleElement()
+                .satisfies(b -> assertThat(b.date()).isEqualTo(LocalDate.parse("2020-01-03")));
+        assertThatThrownBy(() -> fromFunction.fetch(new Isin("IE00B5BMR087"))).isInstanceOf(IOException.class)
+                .hasMessageContaining("No Yahoo ticker");
+    }
 }

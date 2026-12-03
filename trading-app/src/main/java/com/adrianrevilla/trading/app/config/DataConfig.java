@@ -19,9 +19,6 @@ import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.data.application.IngestionService;
 import com.adrianrevilla.trading.data.application.port.out.BarRepository;
 import com.adrianrevilla.trading.data.application.port.out.BarSource;
-import com.adrianrevilla.trading.data.domain.DataQualityValidator;
-import com.adrianrevilla.trading.data.domain.TradingCalendar;
-import com.adrianrevilla.trading.data.domain.XetraCalendar;
 import java.nio.file.Path;
 import java.util.List;
 import javax.sql.DataSource;
@@ -37,18 +34,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class DataConfig {
 
     @Bean
-    TradingCalendar xetraCalendar() {
-        return new XetraCalendar();
-    }
-
-    @Bean
     BarRepository barRepository(DataSource dataSource) {
         return new JdbcBarRepository(dataSource);
     }
 
     @Bean
-    IngestionService ingestionService(BarRepository repository, TradingCalendar calendar) {
-        return new IngestionService(repository, new DataQualityValidator(calendar));
+    IngestionService ingestionService(BarRepository repository) {
+        // each instrument is validated with the calendar of its own exchange (ADR-0034)
+        return IngestionService.perExchange(repository);
     }
 
     /** Disabled by default: needs a configured data directory and universe. */
