@@ -58,6 +58,8 @@ trading:
     max-order-amount: 10
     # Smallest order eToro accepts (10 USD); the risk manager drops smaller ones instead of sending them.
     min-order-amount: 10
+    # Check the eligibility of the instrument before each DEMO order (verified for the 3 ETFs only). false if it rejects one eToro accepts.
+    demo-preflight: true
     # ISIN=eToro instrument id, comma separated. Ids seen in the eToro catalogue; the ISINs are UNVERIFIED (phase 0).
     instruments: ${TRADING_ETORO_INSTRUMENTS:}
   live:

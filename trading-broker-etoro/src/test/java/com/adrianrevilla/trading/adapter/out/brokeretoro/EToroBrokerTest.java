@@ -285,6 +285,69 @@ class EToroBrokerTest {
                 "/api/v1/trading/info/real/pnl", "/api/v1/trading/execution/market-close-orders/positions/77");
     }
 
+    // ---- eligibility preflight in DEMO (the demo route was verified on 2026-11-26 for three ETFs)
+
+    private static final String DEMO_ELIGIBILITY = "POST /api/v2/trading/info/demo/eligibility";
+    private static final String DEMO_ORDERS = "POST /api/v2/trading/execution/demo/orders";
+
+    private EToroBroker demoBrokerWithPreflight() {
+        var cfg = new EToroConfig("http://127.0.0.1:" + server.getAddress().getPort(), "API-KEY", "USER-KEY",
+                EToroConfig.Mode.DEMO, Duration.ofSeconds(5), EToroConfig.Endpoints.defaults(), new BigDecimal("1000"),
+                true);
+        InstrumentCatalog catalog = new InstrumentCatalog() {
+            public Optional<Long> brokerId(Isin isin) { return isin.equals(ISIN) ? Optional.of(1001L) : Optional.empty(); }
+            public Optional<Isin> isin(long id) { return id == 1001L ? Optional.of(ISIN) : Optional.empty(); }
+        };
+        BrokerRefStore refs = new BrokerRefStore() {
+            public void put(UUID id, String ref) { refStore.put(id, ref); }
+            public Optional<String> get(UUID id) { return Optional.ofNullable(refStore.get(id)); }
+        };
+        return new EToroBroker(cfg, catalog, refs, RateLimiter.perMinute(1000), RateLimiter.perMinute(1000), sleeps::add);
+    }
+
+    @Test
+    void demoBuyChecksTheDemoEligibilityAndNotTheCostEstimateWhenThePreflightIsOn() throws Exception {
+        on(DEMO_ELIGIBILITY, Reply.ok(eligibility("real", true, true, "10")));
+        on(DEMO_ORDERS, Reply.ok("{\"orderId\":\"D-1\"}"));
+        demoBrokerWithPreflight().submit(buy());
+        assertThat(seen).extracting(Seen::path).containsExactly("/api/v2/trading/info/demo/eligibility",
+                "/api/v2/trading/execution/demo/orders");
+    }
+
+    @Test
+    void demoBuyIsNotSentWhenTheInstrumentIsNotARealLongAsset() {
+        on(DEMO_ELIGIBILITY, Reply.ok(eligibility("cfd", true, true, "10")));
+        on(DEMO_ORDERS, Reply.ok("{\"orderId\":\"D-1\"}"));
+        assertThatThrownBy(() -> demoBrokerWithPreflight().submit(buy()))
+                .isInstanceOf(BrokerRejectedException.class).hasMessageContaining("no real-asset");
+        assertThat(seen).noneMatch(s -> s.path().endsWith("/execution/demo/orders"));
+    }
+
+    @Test
+    void demoBuyIsNotSentWhenEtoroDoesNotKnowTheInstrumentOrTheAmountIsTooSmall() {
+        on(DEMO_ELIGIBILITY, Reply.ok("{\"eligibilities\":[],\"notFoundInstrumentIds\":[1001]}"));
+        assertThatThrownBy(() -> demoBrokerWithPreflight().submit(buy()))
+                .isInstanceOf(BrokerRejectedException.class).hasMessageContaining("not eligible");
+        on(DEMO_ELIGIBILITY, Reply.ok(eligibility("real", true, true, "30")));
+        assertThatThrownBy(() -> demoBrokerWithPreflight().submit(buy()))
+                .isInstanceOf(BrokerRejectedException.class).hasMessageContaining("minimum position exposure");
+        assertThat(seen).noneMatch(s -> s.path().endsWith("/execution/demo/orders"));
+    }
+
+    @Test
+    void demoSellNeedsThePermissionToClose() {
+        on(DEMO_ELIGIBILITY, Reply.ok(eligibility("real", true, false, "10")));
+        assertThatThrownBy(() -> demoBrokerWithPreflight().submit(sell()))
+                .isInstanceOf(BrokerRejectedException.class).hasMessageContaining("does not allow closing");
+    }
+
+    @Test
+    void withoutThePreflightADemoBuyGoesStraightToTheOrderRoute() throws Exception {
+        on(DEMO_ORDERS, Reply.ok("{\"orderId\":\"D-2\"}"));
+        broker(EToroConfig.Mode.DEMO).submit(buy());
+        assertThat(seen).extracting(Seen::path).containsExactly("/api/v2/trading/execution/demo/orders");
+    }
+
     // Shapes verified on 2026-11-26 in demo: portfolio positions, close response and close status.
     private static final String REAL_CLOSE_77 = "POST /api/v1/trading/execution/market-close-orders/positions/77";
     private static final String DEMO_CLOSE_77 = "POST /api/v1/trading/execution/demo/market-close-orders/positions/77";

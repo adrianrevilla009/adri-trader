@@ -93,7 +93,9 @@ public final class EToroBroker implements Broker {
             throw new BrokerRejectedException("limit orders are not supported (their body is not verified), order not sent");
         }
         if (config.mode() == EToroConfig.Mode.REAL) {
-            preflight(order, instrumentId);
+            preflight(order, instrumentId, true);
+        } else if (config.demoPreflight()) {
+            preflight(order, instrumentId, false);
         }
         if (order.side() == OrderRequest.Side.SELL) {
             sell(order, instrumentId);
@@ -204,9 +206,9 @@ public final class EToroBroker implements Broker {
      * SELL skips it. Both calls only query: neither creates an order. LIMITATION: eToro states amounts and minimums
      * in USD; the EUR amount is compared as a plain number (see {@link #cash()}).
      */
-    private void preflight(OrderRequest order, long instrumentId) throws BrokerException {
+    private void preflight(OrderRequest order, long instrumentId, boolean real) throws BrokerException {
         boolean buy = order.side() == OrderRequest.Side.BUY;
-        JsonNode item = eligibilityOf(instrumentId, order);
+        JsonNode item = eligibilityOf(instrumentId, order, real);
         boolean realLong = false;
         for (JsonNode c : item.path("leverageConfigs")) {
             realLong |= "real".equalsIgnoreCase(c.path("settlementType").asText())
@@ -228,14 +230,17 @@ public final class EToroBroker implements Broker {
             throw new BrokerRejectedException("amount " + order.amountEur() + " is below the minimum position exposure "
                     + min.decimalValue() + " of " + order.isin().value() + ", order not sent");
         }
-        requireCosts(order, instrumentId);
+        if (real) {
+            requireCosts(order, instrumentId); // the demo path of the cost estimate is not verified
+        }
     }
 
-    private JsonNode eligibilityOf(long instrumentId, OrderRequest order) throws BrokerException {
+    private JsonNode eligibilityOf(long instrumentId, OrderRequest order, boolean real) throws BrokerException {
         ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.putArray("instrumentIds").add(instrumentId);
         body.put("currency", "USD");   // the only currency eToro accepts
-        JsonNode root = queryForPreflight(config.endpoints().eligibility(), body.toString());
+        JsonNode root = queryForPreflight(real ? config.endpoints().eligibility() : config.endpoints().eligibilityDemo(),
+                body.toString());
         for (JsonNode e : root.path("eligibilities")) {
             if (e.path("instrumentId").asLong(-1) == instrumentId) {
                 return e;
