@@ -26,9 +26,16 @@ public class MinOrderCurrencyCheck {
                 + " today (with a currency worth less than the dollar, such as DKK or PLN, 10 is not enough)");
     }
 
+    private final CurrencyProperties currency;
+    private final EtoroProperties etoro;
+
+    public MinOrderCurrencyCheck(CurrencyProperties currency, EtoroProperties etoro) {
+        this.currency = currency;
+        this.etoro = etoro;
+    }
+
     @EventListener(ApplicationReadyEvent.class)
-    public void onReady(org.springframework.context.ApplicationContext ctx) {
-        warning(ctx.getBean(CurrencyProperties.class).base(), ctx.getBean(EtoroProperties.class).minOrderAmount())
-                .ifPresent(LOG::warn);
+    public void onReady() {
+        warning(currency.base(), etoro.minOrderAmount()).ifPresent(LOG::warn);
     }
 }
