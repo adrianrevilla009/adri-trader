@@ -11,7 +11,7 @@ Bot de trading de ETFs UCITS de acumulación en EUR (Xetra) para eToro. Java 21,
 | [docs/brief.md](docs/brief.md) | Origen: el encargo |
 | [docs/PRD.md](docs/PRD.md) | Qué y por qué, fases y criterios de salida |
 | [docs/TRD.md](docs/TRD.md) | Cómo: arquitectura técnica |
-| [docs/adr/](docs/adr/README.md) | 33 decisiones de arquitectura |
+| [docs/adr/](docs/adr/README.md) | 34 decisiones de arquitectura |
 | [docs/observability.md](docs/observability.md) | Despliegue con Compose, métricas, dashboard, alertas y trazas |
 | [docs/runbook.md](docs/runbook.md) | Operación: kill switch, incidencias, copias de seguridad, ciclo demo, agentes y escalado |
 | [docs/testing.md](docs/testing.md) | Estrategia de pruebas y lo que no está cubierto |
@@ -108,13 +108,16 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 
 **Configuración por defecto: lo mínimo**
 
-- [ ] Que todos los valores por defecto sean los más bajos posibles: capital inicial = capital mínimo (`minOrderAmount / maxWeightPerAsset`, hoy 40), sin pasos de escalado y el paso más pequeño permitido. Hoy `trading.arena.capital` vale 100 y el agente sembrado usa un 40 fijo en `trading.live.capital` en vez de derivarlo del mínimo.
+- [x] Valores por defecto mínimos: sin configurar, el capital de un agente (API, agente sembrado y arena) es el mínimo que aceptan las reglas (`minOrderAmount / maxWeightPerAsset`, hoy 40) y no tiene pasos de escalado. `TRADING_LIVE_CAPITAL` y `TRADING_ARENA_CAPITAL` lo cambian.
 - [ ] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda de la cuenta; revisar que el capital mínimo en EUR lo respeta con el cambio.
 
 **Universo y estrategias**
 
-- [ ] Decidir y ampliar el universo a instrumentos más volátiles (pendiente de decisión: acciones de EE. UU., europeas o ambas). Implica: tipo de instrumento en `instrument`, ingesta de acciones, sesgo de supervivencia y eventos corporativos (splits, dividendos).
-- [ ] Conversión USD/EUR en el libro, el riesgo y el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
+- [x] Decidido: universo multiactivo y configurable, acciones y ETFs de cualquier mercado ([ADR-0034](docs/adr/0034-universo-multiactivo-configurable.md)).
+- [ ] Catálogo de instrumentos en la base de datos, gestionado por la API y la pantalla (tipo, divisa, bolsa, sector, ticker de Yahoo, id de eToro), con el universo recomendado como semilla.
+- [ ] Calendario de EE. UU. y validación de datos por la bolsa de cada instrumento; ciclo diario después del cierre de EE. UU.
+- [ ] Dividendos en efectivo de las acciones en el libro.
+- [ ] Tipos de cambio del BCE y conversión a EUR en el libro, el riesgo, las métricas y el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
 - [ ] Estrategias pensadas para activos volátiles y parámetros configurables por agente; repetir el backtest de la fase 2 sin abrir el holdout. Ninguna de las actuales bate al benchmark.
 - [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
 - [ ] Rellenar `config/universe.yml` con los instrumentos elegidos y su id de eToro (eToro no devuelve el ISIN: se enlaza por símbolo).

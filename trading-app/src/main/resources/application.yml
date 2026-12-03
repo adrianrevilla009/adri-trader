@@ -62,7 +62,8 @@ trading:
     agent-id: live-demo
     strategy: buy-and-hold
     isin: ${TRADING_LIVE_ISIN:}
-    capital: 40
+    # Capital of the first agent. Empty: the smallest the rules accept (min-order-amount / max-weight-per-asset = 40).
+    capital: ${TRADING_LIVE_CAPITAL:}
     cron: "0 15 19 * * MON-FRI"
   api:
     # JSON API that creates, changes, stops and resumes agents (ADR-0030). Disabled unless a token of 16+ characters is set.
@@ -91,7 +92,8 @@ trading:
   arena:
     # Nightly arena run; off until a universe and benchmark are configured.
     enabled: false
-    capital: 100
+    # Virtual capital of each arena agent. Empty: the smallest the rules accept, as for real agents.
+    capital: ${TRADING_ARENA_CAPITAL:}
     report-dir: reports/arena
     # First day the agents trade (yyyy-MM-dd). Earlier data is only history; without it the replay would retire agents for past crashes.
     start-date: ${ARENA_START_DATE:}

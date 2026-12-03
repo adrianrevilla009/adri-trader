@@ -13,6 +13,7 @@ import com.adrianrevilla.trading.application.service.DailyIngestionService;
 import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.arena.adapter.out.report.FileArenaReportPublisher;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
+import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import com.adrianrevilla.trading.core.domain.Instrument;
 import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.data.application.IngestionService;
@@ -81,13 +82,14 @@ public class DataConfig {
     @Bean
     @ConditionalOnProperty(name = "trading.arena.enabled", havingValue = "true")
     ScheduledArena scheduledArena(BarRepository repository, ArenaJournal journal, Alerter alerter,
-            ArenaProperties props, JdbcInstrumentStore catalogue, InstrumentService instruments) {
+            ArenaProperties props, CapitalPolicy capitalPolicy, JdbcInstrumentStore catalogue,
+            InstrumentService instruments) {
         java.util.Objects.requireNonNull(instruments, "instruments"); // the catalogue is seeded before the arena reads it
         // the arena plays the active catalogue instruments that have data (ADR-0034)
         List<Isin> universe = catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
                 .map(Instrument::isin).toList();
         RunArenaDay job = new ArenaDayService(repository, universe,
-                new Isin(props.benchmark()), props.capital(), journal, alerter,
+                new Isin(props.benchmark()), props.capitalOrMinimum(capitalPolicy), journal, alerter,
                 new FileArenaReportPublisher(Path.of(props.reportDir())), props.start());
         return new ScheduledArena(job);
     }

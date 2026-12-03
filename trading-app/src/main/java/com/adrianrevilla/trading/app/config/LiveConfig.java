@@ -119,11 +119,12 @@ public class LiveConfig {
             return;
         }
         var policy = ctx.getBean(CapitalPolicy.class);
+        var capital = live.capitalOrMinimum(policy);
         try {
             store.save(AgentConfig.create(live.agentId(), live.strategy(), Map.of(), List.of(new Isin(live.isin())),
-                    live.capital(), List.of(), TradingMode.DEMO, policy), "startup-seed");
+                    capital, List.of(), TradingMode.DEMO, policy), "startup-seed");
             LOG.info("First agent {} created from trading.live.* ({} on {}, capital {})", live.agentId(),
-                    live.strategy(), live.isin(), live.capital());
+                    live.strategy(), live.isin(), capital);
         } catch (IllegalArgumentException e) {
             LOG.warn("The first agent was not created from trading.live.*: {}", e.getMessage());
         }

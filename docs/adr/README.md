@@ -4,7 +4,7 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 
 | ADR | Título |
 | --- | --- |
-| [0001](0001-universo-v1.md) | Universo v1: ETFs UCITS de acumulación en euros (Xetra) |
+| [0001](0001-universo-v1.md) | Universo v1: ETFs UCITS de acumulación en euros (Xetra). **Sustituida por 0034** |
 | [0002](0002-estrategias-v1.md) | Estrategias v1 |
 | [0003](0003-ritmo-decision.md) | Ritmo: una decisión diaria tras el cierre de Xetra |
 | [0004](0004-ejecucion.md) | Ejecución: apertura de t+1 con slippage; real con órdenes limitadas |
@@ -37,3 +37,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0031](0031-cambio-a-prod-con-mfa.md) | Cambio a PROD con MFA y varios guardas (sin bróker real) |
 | [0032](0032-estrategia-de-pruebas.md) | Estrategia de pruebas por capas y mutación como puerta |
 | [0033](0033-escalado-configurable.md) | Escalado configurable: pasos por agente, límites por configuración, confirmación manual |
+| [0034](0034-universo-multiactivo-configurable.md) | Universo multiactivo y configurable: acciones y ETFs de cualquier mercado (sustituye a 0001) |
