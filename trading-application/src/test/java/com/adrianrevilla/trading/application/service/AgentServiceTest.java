@@ -179,7 +179,7 @@ class AgentServiceTest {
         assertThat(service.audit("a")).hasSize(1);
         assertThatThrownBy(() -> service.audit("zzz")).isInstanceOf(AgentNotFoundException.class);
         assertThat(service.strategies()).extracting(s -> s.id())
-                .containsExactly("buy-and-hold", "momentum", "swing", "trend", "vol-target");
+                .containsExactly("breakout", "buy-and-hold", "momentum", "swing", "trend", "vol-target");
         assertThat(service.strategies().stream().filter(s -> s.id().equals("trend")).findFirst().orElseThrow().params())
                 .extracting(p -> p.name()).containsExactly("window", "band");
         assertThat(service.instruments()).containsExactlyInAnyOrder(A, B);

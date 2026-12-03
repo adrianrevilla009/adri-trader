@@ -44,7 +44,7 @@ class LiveContextTest {
         // the broker is the whole account; each agent gets its own budget view of it when its loop is built
         assertThat(context.getBean(Broker.class)).isInstanceOf(EToroBroker.class);
         assertThat(context.getBean(RunAgentsDay.class)).isNotNull();
-        assertThat(context.getBean(StrategyCatalog.class).list()).hasSize(5);
+        assertThat(context.getBean(StrategyCatalog.class).list()).hasSize(6);
         // the first agent is created from trading.live.isin while the store is empty, and only then
         var agents = context.getBean(AgentStore.class).findAll();
         assertThat(agents).extracting(a -> a.id()).containsExactly("live-demo");

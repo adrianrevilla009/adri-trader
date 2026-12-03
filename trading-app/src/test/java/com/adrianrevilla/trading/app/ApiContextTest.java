@@ -54,7 +54,7 @@ class ApiContextTest {
     @Test
     void anAgentIsCreatedStoppedAndAuditedThroughTheApiAndLandsInTheDatabase() throws Exception {
         var catalog = JSON.readTree(call("GET", "/api/strategies", null).body());
-        assertThat(catalog).hasSize(5);
+        assertThat(catalog).hasSize(6);
         assertThat(JSON.readTree(call("GET", "/api/instruments", null).body())).hasSize(2);
 
         var created = call("POST", "/api/agents", """
