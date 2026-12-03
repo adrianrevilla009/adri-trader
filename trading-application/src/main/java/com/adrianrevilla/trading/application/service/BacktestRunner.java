@@ -20,6 +20,7 @@ import com.adrianrevilla.trading.data.domain.DatasetHash;
 import com.adrianrevilla.trading.data.domain.QualityIssue;
 import com.adrianrevilla.trading.data.domain.XetraCalendar;
 import com.adrianrevilla.trading.strategies.domain.BuyAndHold;
+import com.adrianrevilla.trading.strategies.domain.BreakoutStrategy;
 import com.adrianrevilla.trading.strategies.domain.MomentumRotation;
 import com.adrianrevilla.trading.strategies.domain.SwingRsi;
 import com.adrianrevilla.trading.strategies.domain.TrendStrategy;
@@ -124,7 +125,10 @@ public final class BacktestRunner implements RunBacktest {
                 new Spec("momentum", 0, p -> new MomentumRotation("momentum", universe, (int) Math.round(p), topN), 126),
                 new Spec("vol-target", 0, p -> new VolatilityTarget("vol-target", universe, (int) Math.round(p), 0.25), 60),
                 new Spec("swing", MIN_SWING_TRADES, p -> new SwingRsi("swing", universe, (int) Math.round(p), 10, 65, 10,
-                        Math.max(1, Math.min(4, universe.size()))), 200));
+                        Math.max(1, Math.min(4, universe.size()))), 200),
+                // for volatile instruments (ADR-0034); the exit channel is half the entry channel
+                new Spec("breakout", 0, p -> new BreakoutStrategy("breakout", universe, (int) Math.round(p),
+                        Math.max(2, (int) Math.round(p / 2)), Math.max(1, Math.min(4, universe.size()))), 20));
 
         for (Spec s : specs) {
             trials.record(s.family(), "base " + s.param());

@@ -27,7 +27,7 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
     expect(mode.mode).toBe("DEMO");
     expect(mode.prodEnabled).toBe(true);
     expect((await api.strategies()).map((s) => s.id)).toEqual(
-      expect.arrayContaining(["buy-and-hold", "trend", "momentum", "vol-target", "swing"]),
+      expect.arrayContaining(["buy-and-hold", "trend", "momentum", "vol-target", "swing", "breakout"]),
     );
     expect((await api.instruments()).length).toBeGreaterThan(0);
     expect((await api.limits()).minimumCapital).toBe(40);

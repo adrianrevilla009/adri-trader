@@ -13,7 +13,7 @@ public final class BuiltinStrategies {
 
     public static List<StrategyDefinition> all() {
         return List.of(new BuyAndHoldDefinition(), new TrendDefinition(), new MomentumDefinition(),
-                new VolatilityTargetDefinition(), new SwingDefinition());
+                new VolatilityTargetDefinition(), new SwingDefinition(), new BreakoutDefinition());
     }
 
     private static int i(Map<String, BigDecimal> p, String name) {
@@ -127,6 +127,24 @@ public final class BuiltinStrategies {
         public Strategy create(String agentId, List<Isin> universe, Map<String, BigDecimal> p) {
             return new SwingRsi(agentId, universe, i(p, "trendWindow"), d(p, "entryRsi"), d(p, "exitRsi"),
                     i(p, "maxHoldDays"), Math.min(i(p, "maxPositions"), universe.size()));
+        }
+    }
+
+    private static final class BreakoutDefinition extends Base {
+        BreakoutDefinition() {
+            super("breakout", "Breakout (Donchian)",
+                    "Buys an instrument when it closes above its highest close of the last days and sells it when it closes below "
+                            + "its lowest close of a shorter period. Made for volatile instruments.",
+                    List.of(ParamSpec.integer("entryDays", "Buy above the highest close of the last days", 20, 5, 250),
+                            ParamSpec.integer("exitDays", "Sell below the lowest close of the last days (not more than entryDays)", 10, 2, 250),
+                            ParamSpec.integer("maxPositions", "Maximum simultaneous positions", 4, 1, 10)));
+        }
+
+        @Override
+        public Strategy create(String agentId, List<Isin> universe, Map<String, BigDecimal> p) {
+            int entry = i(p, "entryDays");
+            int exit = Math.min(i(p, "exitDays"), entry);
+            return new BreakoutStrategy(agentId, universe, entry, exit, Math.min(i(p, "maxPositions"), universe.size()));
         }
     }
 }

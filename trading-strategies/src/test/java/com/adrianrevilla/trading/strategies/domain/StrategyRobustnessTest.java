@@ -30,6 +30,7 @@ class StrategyRobustnessTest {
         return List.of(new BuyAndHold("bh", A), new TrendStrategy("trend", UNIVERSE, null, 50, 0.01),
                 new MomentumRotation("mom", UNIVERSE, 60, 2), new VolatilityTarget("vt", UNIVERSE, 30, 0.25),
                 new SwingRsi("swing", UNIVERSE, 50, 10, 65, 10, 3),
+                new BreakoutStrategy("brk", UNIVERSE, 20, 10, 3),
                 new RandomMatchedStrategy("rnd", UNIVERSE, 7, 0.6, 0.1, 2));
     }
 
