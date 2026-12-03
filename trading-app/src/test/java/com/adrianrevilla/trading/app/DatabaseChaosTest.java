@@ -32,7 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(properties = {
         "trading.api.token=0123456789abcdef-secret", "trading.api.port=0",
         "trading.prod.enabled=true", "trading.prod.mfa-secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
-        "trading.etoro.instruments=IE00B4L5Y983=15348",
+        "trading.etoro.instruments=IE00B4L5Y983=15348", "trading.catalog.seed-recommended=false",
         "spring.datasource.hikari.data-source-properties.socketTimeout=2",
         "spring.datasource.hikari.connection-timeout=2000",
         "trading.killswitch.port=0", "trading.monitoring.port=0"})

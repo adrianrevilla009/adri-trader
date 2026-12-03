@@ -23,7 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @SpringBootTest(properties = {
         "trading.api.token=0123456789abcdef-secret", "trading.api.port=0",
-        "trading.etoro.instruments=IE00B4L5Y983=15348,IE00B5BMR087=3275",
+        "trading.etoro.instruments=IE00B4L5Y983=15348,IE00B5BMR087=3275", "trading.catalog.seed-recommended=false",
         "trading.killswitch.port=0", "trading.monitoring.port=0"})
 class ApiContextTest {
     @Container
