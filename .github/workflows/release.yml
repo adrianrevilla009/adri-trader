@@ -58,6 +58,9 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
+      - name: Day for the apk upgrade layer
+        id: day
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - name: Build and push
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -68,6 +71,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           provenance: false # provenance is attested below with GitHub attestations
           sbom: false
+          build-args: APK_UPGRADE_DAY=${{ steps.day.outputs.day }}
           cache-from: type=gha
       # Scan what was actually pushed, by digest. Only a clean image gets signed.
       - name: Vulnerability gate on the pushed image

@@ -2,7 +2,7 @@
 
 Bot de trading de ETFs UCITS de acumulación en EUR (Xetra) para eToro. Java 21, Spring Boot 3.5, PostgreSQL 16. Decisión diaria, solo largos, 100 € de capital inicial.
 
-**Estado honesto:** el código de las fases 0 a 5 está casi todo escrito y probado con simulaciones, pero **ningún criterio de salida de fase está cumplido**. Falta la cuenta de eToro (clave demo), meses de funcionamiento y verificar la API real. Primer backtest con datos reales: ninguna de las 4 estrategias bate al benchmark ([resultado preliminar](docs/resultados-fase2-preliminar.md)). Nada de esto es asesoramiento financiero ni fiscal.
+**Estado honesto:** el código de las fases 0 a 5 está casi todo escrito y probado con simulaciones, pero **ningún criterio de salida de fase está cumplido**. Con la clave demo de eToro ya se han verificado la compra, el cierre, la consulta de estado, la cancelación y la cartera; falta verificar la API real y meses de funcionamiento. **Nada está en marcha**: el ciclo diario y la ingesta están apagados hasta terminar la implementación y las pruebas ([pendiente](#pendiente-en-el-código)). Primer backtest con datos reales: ninguna de las 4 estrategias bate al benchmark ([resultado preliminar](docs/resultados-fase2-preliminar.md)). Nada de esto es asesoramiento financiero ni fiscal.
 
 ## Documentación
 
@@ -11,22 +11,28 @@ Bot de trading de ETFs UCITS de acumulación en EUR (Xetra) para eToro. Java 21,
 | [docs/brief.md](docs/brief.md) | Origen: el encargo |
 | [docs/PRD.md](docs/PRD.md) | Qué y por qué, fases y criterios de salida |
 | [docs/TRD.md](docs/TRD.md) | Cómo: arquitectura técnica |
-| [docs/adr/](docs/adr/README.md) | 24 decisiones de arquitectura |
+| [docs/adr/](docs/adr/README.md) | 33 decisiones de arquitectura |
 | [docs/observability.md](docs/observability.md) | Despliegue con Compose, métricas, dashboard, alertas y trazas |
-| [docs/runbook.md](docs/runbook.md) | Operación: kill switch, incidencias, copias de seguridad |
-| [docs/fase0-verificacion-etoro.md](docs/fase0-verificacion-etoro.md) | 13 puntos de la API de eToro **sin verificar** |
+| [docs/runbook.md](docs/runbook.md) | Operación: kill switch, incidencias, copias de seguridad, ciclo demo, agentes y escalado |
+| [docs/testing.md](docs/testing.md) | Estrategia de pruebas y lo que no está cubierto |
+| [docs/ci-cd.md](docs/ci-cd.md) | Pipeline de CI/CD y seguridad |
+| [docs/moneda-y-conversion.md](docs/moneda-y-conversion.md) | Cómo afecta el cambio USD/EUR de eToro |
+| [docs/fase0-verificacion-etoro.md](docs/fase0-verificacion-etoro.md) | Los 13 puntos de la API de eToro: qué está verificado en demo y qué no |
 | [docs/resultados-fase2-preliminar.md](docs/resultados-fase2-preliminar.md) | Primer backtest con datos reales |
 
 ## Arranque
 
 ```bash
 make init                 # crea .env con contraseñas aleatorias (una vez; nunca lo sobrescribe)
-make up                   # TODO: PostgreSQL, bot, copias nocturnas, Prometheus, Alertmanager, Grafana, Tempo, OpenTelemetry
+make up                   # todo: PostgreSQL, bot, copias nocturnas, Prometheus, Alertmanager, Grafana, Tempo, OpenTelemetry
 make up-core              # solo base de datos, bot y copias
 make down                 # para todo; los datos se conservan en los volúmenes
 make reset                # BORRA los datos
 make smoke                # levanta una copia desechable y comprueba que todo funciona junto (~3 min)
 make test                 # mvn verify (los tests de integración usan Docker/Testcontainers)
+make e2e                  # bot real + PostgreSQL real + pantalla en Chromium, con MFA y reinicio (Docker)
+make mutation             # tests de mutación (PIT) con puntuación mínima por módulo
+make ui-install && make ui  # pantalla de agentes (necesita TRADING_API_TOKEN en el bot)
 ```
 
 Grafana en http://127.0.0.1:3000 (usuario `admin`, contraseña `GRAFANA_PASSWORD` de `.env`). Es lo único publicado en el equipo. Detalle, métricas, alertas y qué no está verificado: [docs/observability.md](docs/observability.md).
@@ -64,7 +70,8 @@ Maven multimódulo con arquitectura **hexagonal** ([ADR-0025](docs/adr/0025-arqu
 | `trading-adapter-notification` | Alertas y comandos de Telegram, alertador de log | Hecho |
 | `trading-adapter-web` | Página de estado `/status` y `/metrics`, endpoint del kill switch | Hecho |
 | `trading-adapter-metrics` | Métricas de negocio con Micrometer | Hecho |
-| `trading-broker-etoro` | Adaptador de la API de eToro con límite de ritmo | Escrito **con suposiciones** sin verificar; probado solo contra un servidor local falso |
+| `trading-broker-etoro` | Adaptador de la API de eToro con límite de ritmo | Compra, cierre por posición, estado, cancelación y cartera **verificados en la demo**; tope por orden. Sin verificar: API real, estado de las órdenes de cierre, órdenes límite |
+| `frontend/` | Pantalla React para crear, cambiar, parar, reanudar y escalar agentes, y el cambio a PROD con MFA (ADR-0030, ADR-0031, ADR-0033) | Hecho. Probada en Chromium contra el bot real |
 | `trading-app` | Módulo de arranque: configuración Spring, disparadores `@Scheduled` y CLI de backtest. Sin lógica de negocio | Hecho |
 
 ## Qué corre dentro de la aplicación
@@ -75,7 +82,8 @@ Maven multimódulo con arquitectura **hexagonal** ([ADR-0025](docs/adr/0025-arqu
 | Job del arena | `trading.arena.enabled=true` | 19:30: repite el histórico, guarda el último día, envía resumen y escribe `reports/arena/arena-AAAA-MM-DD.html`. Usa `trading.arena.start-date` |
 | Kill switch | siempre (en BD) | Frena todo el trading; endpoint en 127.0.0.1 con token (`KILL_SWITCH_TOKEN`, 16+ caracteres) |
 | Telegram | `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` | Alertas, y comandos `/kill` y `/status` solo desde el chat configurado. Sin token, las alertas van al log |
-| Bucle diario de trading (`TradingDayService`, caso de uso `RunTradingDay`) | Código y tests listos; **sin programar** | Por agente y día: sincroniza y reconcilia, lee datos, decide, el `RiskManager` juzga, envía, registra. El día se reclama de forma atómica (`trading_day`): repetirlo o lanzarlo en paralelo no duplica órdenes, y un día que quedó a medias no se reintenta solo. Se conectará al broker de la demo de eToro; con el simulado en memoria no se programa porque tras un reinicio la reconciliación vería una diferencia |
+| Ciclo diario en la demo de eToro (`AgentsDayService`, caso de uso `RunAgentsDay`, ADR-0028) | `trading.live.enabled=true` (apagado por defecto); 19:15 Berlín, lunes a viernes | Ejecuta todos los agentes activos de la base de datos en la misma cuenta demo; si uno falla, los demás siguen. Por agente y día: sincroniza y reconcilia, lee datos, decide, el `RiskManager` juzga, envía, registra. El día se reclama de forma atómica (`trading_day`): repetirlo o lanzarlo en paralelo no duplica órdenes, y un día que quedó a medias no se reintenta solo. Solo modo DEMO y con tope por orden. Probado de extremo a extremo con la demo para un agente; varios a la vez, solo con simuladores |
+| API de agentes | `TRADING_API_TOKEN` (16+ caracteres); puerto 8100 en 127.0.0.1 | Crear, cambiar, parar, reanudar y escalar agentes, catálogo de estrategias, límites y modo. PROD responde 409 salvo con la función activada y MFA |
 | Watchdog | siempre (cada 30 min) | Vigila lo que no genera eventos: datos obsoletos (más de 5 días), día de trading atascado o fallido, órdenes de resultado desconocido más de un día, kill switch activo más de un día, incidencias de datos. Avisa una vez al aparecer y otra al resolverse (sin spam) |
 | Página de estado | `trading.monitoring.port` (8098; negativo la desactiva) | Solo lectura. Fuera de Docker, solo en 127.0.0.1; en Compose escucha en la red privada (puerto no publicado). `/status` (JSON, sin importes) y `/metrics` (Prometheus: estado operativo y flujo de dinero por agente) |
 | Backtest por consola | `BacktestMain` | Con CSV por ISIN aplica los criterios de la fase 2 y escribe `summary.md` |
@@ -86,13 +94,49 @@ Copias de seguridad: las hace solas el servicio `backup` de Compose cada noche y
 
 | Fase | Criterio de salida (resumen) | Estado |
 | --- | --- | --- |
-| 0 Fundamentos | Demo: orden, catálogo y cartera guardados en BD | Bloqueada: falta cuenta y clave demo |
+| 0 Fundamentos | Demo: orden, catálogo y cartera guardados en BD | Parcial: orden, cierre, cancelación y cartera verificados en la demo; falta la API real y fijar el universo (eToro no devuelve ISIN) |
 | 1 Datos | 10+ años limpios, 2 semanas de ingesta automática | Parcial: 4 ETF cargados; faltan las 2 semanas, 2ª fuente y calendario oficial |
 | 2 Backtest | 1+ estrategia bate al benchmark en 70 % de ventanas | Resultado negativo preliminar |
-| 3 Riesgo y ejecución | 4 semanas en demo sin intervención | Código y bucle diario listos y probados de extremo a extremo con broker simulado; falta la cuenta |
+| 3 Riesgo y ejecución | 4 semanas en demo sin intervención | Código y ciclo diario listos y probados con la demo; apagado hasta terminar lo pendiente |
 | 4 Arena | 1+ finalista con los 5 criterios | Sin arrancar; necesita meses |
 | 5 Dinero real | 3 meses sin incidentes | No procede aún |
 | 6 Capas avanzadas | Mejora neta demostrada | Abierta |
+
+## Pendiente en el código
+
+Lo que falta implementar o probar antes de encender nada. Las verificaciones contra eToro real, Telegram y la VM se hacen al final, cuando esto esté cerrado. Las fases se cumplen con el tiempo, una vez en marcha.
+
+**Configuración por defecto: lo mínimo**
+
+- [ ] Que todos los valores por defecto sean los más bajos posibles: capital inicial = capital mínimo (`minOrderAmount / maxWeightPerAsset`, hoy 40), sin pasos de escalado y el paso más pequeño permitido. Hoy `trading.arena.capital` vale 100 y el agente sembrado usa un 40 fijo en `trading.live.capital` en vez de derivarlo del mínimo.
+- [ ] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda de la cuenta; revisar que el capital mínimo en EUR lo respeta con el cambio.
+
+**Universo y estrategias**
+
+- [ ] Decidir y ampliar el universo a instrumentos más volátiles (pendiente de decisión: acciones de EE. UU., europeas o ambas). Implica: tipo de instrumento en `instrument`, ingesta de acciones, sesgo de supervivencia y eventos corporativos (splits, dividendos).
+- [ ] Conversión USD/EUR en el libro, el riesgo y el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
+- [ ] Estrategias pensadas para activos volátiles y parámetros configurables por agente; repetir el backtest de la fase 2 sin abrir el holdout. Ninguna de las actuales bate al benchmark.
+- [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
+- [ ] Rellenar `config/universe.yml` con los instrumentos elegidos y su id de eToro (eToro no devuelve el ISIN: se enlaza por símbolo).
+
+**Ejecución en eToro**
+
+- [ ] Estado de las órdenes de cierre: `orders:lookup` da 404 «Order category not found»; buscar la ruta o confirmar el cierre por la cartera.
+- [ ] Guardar el `referenceId` de cada orden (fila 2 de la verificación) para enlazar respuestas perdidas (fila 7).
+- [ ] Cuerpo de las órdenes límite (hoy se rechazan antes de enviar).
+- [ ] Preflight de elegibilidad también en demo (`/trading/info/demo/eligibility`).
+- [ ] Prueba automatizada de varios agentes en la misma cuenta contra el servidor simulado de eToro.
+
+**Datos**
+
+- [ ] Calendario de Xetra (y de las bolsas nuevas) contrastado con el oficial.
+- [ ] Segunda fuente de datos para cruzar con Yahoo, o dejar documentado que no la habrá (ADR-0005).
+
+**Verificación final (al terminar lo anterior, con las claves en `.env`)**
+
+- [ ] Prueba repetible en demo (`EToroDemoLiveTest`) y un ciclo completo de varios agentes.
+- [ ] Alertas reales por Telegram.
+- [ ] Orden real mínima y su precio y moneda (fila 12).
 
 ## CI/CD y seguridad
 
