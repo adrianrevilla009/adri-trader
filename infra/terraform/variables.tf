@@ -87,5 +87,5 @@ variable "ssh_public_key" {
 variable "repo_url" {
   description = "Repository cloned onto the VM (public, so no credentials are needed)"
   type        = string
-  default     = "https://github.com/adrianrevilla009/adri-trader.git"
+  default     = "https://github.com/adrianrevilla009/trading-friend.git"
 }

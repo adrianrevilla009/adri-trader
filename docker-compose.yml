@@ -37,7 +37,7 @@ services:
   app:
     <<: *hardening
     build: .
-    # on a server: APP_IMAGE=ghcr.io/<owner>/adri-trader@sha256:<digest> docker compose up -d --no-build
+    # on a server: APP_IMAGE=ghcr.io/<owner>/trading-friend@sha256:<digest> docker compose up -d --no-build
     image: ${APP_IMAGE:-etf-trading-bot:local}
     depends_on:
       postgres: {condition: service_healthy}

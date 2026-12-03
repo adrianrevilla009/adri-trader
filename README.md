@@ -149,7 +149,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 **Documentación y nombre**
 
 - [ ] README en inglés (y decidir si el resto de `docs/` se traduce o se queda en español; el código y los identificadores ya están en inglés).
-- [ ] Renombrar el repositorio a `trader-friend` (lo hace Adrián en GitHub). Después hay que cambiar las referencias a `adri-trader` y `etf-trading-bot`: `sonar-project.properties`, `.github/workflows/ci.yml`, `docker-compose.yml`, `ops/prometheus/rules/trading.yml` (nombre del servicio en las alertas), `infra/terraform/cloud-init.yaml.tftpl`, scripts de `ops/` y `scripts/`, `pom.xml` de cada módulo, `application.yml` y los ADR que lo citan (ADR-0019). GitHub redirige la URL antigua, pero no conviene dejar nombres viejos en alertas, imagen de Docker ni Sonar.
+- [x] Repositorio renombrado a `trading-friend`: URLs, ruta `/opt/trading-friend`, repositorio por defecto de `deploy.sh` y de Terraform actualizados. Se mantienen a propósito `etf-trading-bot` (nombre interno del proyecto Maven, de la imagen y de Docker) y la clave de proyecto de Sonar `adrianrevilla009_adri-trader`, que vive en SonarCloud y hay que renombrar allí a la vez. El título del README sigue siendo `etf-trading-bot`.
 
 **Verificación final (al terminar lo anterior, con las claves en `.env`)**
 
