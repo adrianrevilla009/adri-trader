@@ -120,7 +120,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [x] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra: decidido y documentado en [ADR-0036](docs/adr/0036-dias-con-varias-bolsas.md) (no se arrastran precios).
-- [ ] Que el aviso de «sin datos» distinga un festivo esperado de la bolsa (con su calendario) de un dato que falta de verdad, para no generar ruido.
+- [x] El aviso de «sin datos» del ciclo en vivo distingue un día cerrado de la bolsa según su calendario (aviso INFO) de un dato que falta de verdad (WARNING). Solo es tan fiable como el calendario, que no está contrastado con el oficial.
 - [x] Ciclo diario después del cierre de EE. UU.: ingesta 22:15, ciclo 22:30 y arena 22:45 (Berlín), configurables con `TRADING_INGESTION_CRON`, `TRADING_LIVE_CRON` y `TRADING_ARENA_CRON`. Sin verificar que Yahoo ya publique la barra del día a esa hora.
 - [x] Dividendos: se identifican con Yahoo y se devengan por agente como **estimación** bruta ([ADR-0037](docs/adr/0037-dividendos.md)). Pendiente: confirmar con lo que abona eToro (retención, fecha), moverlos al efectivo/libro fiscal y que el backtest los incluya (hoy usa cierres sin ajustar).
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
@@ -149,7 +149,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 **Documentación y nombre**
 
 - [ ] README en inglés (y decidir si el resto de `docs/` se traduce o se queda en español; el código y los identificadores ya están en inglés).
-- [ ] Renombrar el repositorio a `trader-friend` (lo hace Adrián en GitHub). Después hay que cambiar las referencias a `adri-trader` y `etf-trading-bot`: `sonar-project.properties`, `.github/workflows/ci.yml`, `docker-compose.yml`, `ops/prometheus/rules/trading.yml` (nombre del servicio en las alertas), `infra/terraform/cloud-init.yaml.tftpl`, scripts de `ops/` y `scripts/`, `pom.xml` de cada módulo, `application.yml` y los ADR que lo citan (ADR-0019). GitHub redirige la URL antigua, pero no conviene dejar nombres viejos en alertas, imagen de Docker ni Sonar.
+- [x] Repositorio renombrado a `trading-friend`: URLs, ruta `/opt/trading-friend`, repositorio por defecto de `deploy.sh` y de Terraform actualizados. Se mantienen a propósito `etf-trading-bot` (nombre interno del proyecto Maven, de la imagen y de Docker) y la clave de proyecto de Sonar `adrianrevilla009_adri-trader`, que vive en SonarCloud y hay que renombrar allí a la vez. El título del README sigue siendo `etf-trading-bot`.
 
 **Verificación final (al terminar lo anterior, con las claves en `.env`)**
 

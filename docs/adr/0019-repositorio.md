@@ -15,4 +15,4 @@ Repositorio privado en GitHub `etf-trading-bot`, paquete base `com.adrianrevilla
 ## Consecuencias
 
 - Se declara «no comprobado» todo lo no verificado.
-- El directorio local actual es `adri-trader`; el nombre del repositorio remoto es el indicado.
+- El directorio local actual es `trading-friend`; el nombre del repositorio remoto es el indicado.

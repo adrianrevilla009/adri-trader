@@ -212,6 +212,24 @@ class TradingDayServiceTest {
     }
 
     @Test
+    void aHolidayOfTheExchangeIsADayOffNotADataWarning() {
+        bars.replaceClean(bars.findInstrumentId(B, "XETRA").orElseThrow(), bars.loadClean(
+                bars.findInstrumentId(B, "XETRA").orElseThrow()).stream().filter(b -> b.date().isBefore(D1)).toList());
+        var execution = new ExecutionService(sim, orders, kill, (l, m) -> alerts.add(l + ":" + m),
+                new Reconciler(new BigDecimal("0.000001")));
+        var risk = RiskManager.standard(RiskConfig.defaults(Set.of(A, B)), kill);
+        var holiday = new TradingDayService(AGENT, new BuyAndHold(AGENT, A), List.of(A, B), bars, execution, orders, sim,
+                kill, risk, dayLog, journal, (l, m) -> alerts.add(l + ":" + m), false, RealTradingGate.closed(),
+                (isin, day) -> isin.equals(B));
+
+        var result = holiday.run(D1);
+
+        assertThat(result.outcome()).isEqualTo(TradingDayService.Outcome.NO_DATA);
+        assertThat(alerts).anyMatch(a -> a.startsWith("INFO:Exchange of " + B.value() + " is closed"));
+        assertThat(alerts).noneMatch(a -> a.startsWith("WARNING:No data"));
+    }
+
+    @Test
     void realModeNeedsTheGateAndPaperModeDoesNot() {
         var denied = job(sim, new BuyAndHold("hold", A), true, RealTradingGate.closed()).run(D1);
         assertThat(denied.outcome()).isEqualTo(TradingDayService.Outcome.NOT_ALLOWED);

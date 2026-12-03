@@ -4,12 +4,12 @@
 # Dumps already uploaded are skipped (--overwrite false), so re-running is safe.
 #
 #   STORAGE_ACCOUNT, CONTAINER   set by the systemd unit
-#   COMPOSE_PROJECT              compose project name, default adri-trader (the directory name)
+#   COMPOSE_PROJECT              compose project name, default trading-friend (the directory name)
 set -eu
 
 : "${STORAGE_ACCOUNT:?STORAGE_ACCOUNT is not set}"
 : "${CONTAINER:?CONTAINER is not set}"
-PROJECT="${COMPOSE_PROJECT:-adri-trader}"
+PROJECT="${COMPOSE_PROJECT:-trading-friend}"
 # pinned by digest like every other image
 AZ_CLI=mcr.microsoft.com/azure-cli:2.77.0@sha256:d41153958a61392a4c9db1591e33b533ca8ab8b59529d212d06bb6ec7e9c1f25
 

@@ -1,6 +1,6 @@
 #cloud-config
 # First boot of the VM: Docker, the repository (public), automatic security updates and the nightly off-machine
-# backup. No secret is in this file (it is visible in the VM metadata). Secrets go into /opt/adri-trader/.env by hand
+# backup. No secret is in this file (it is visible in the VM metadata). Secrets go into /opt/trading-friend/.env by hand
 # over SSH (see docs/observability.md), and the application is deployed with scripts/deploy.sh.
 package_update: true
 package_upgrade: true
@@ -21,7 +21,7 @@ write_files:
       Type=oneshot
       Environment=STORAGE_ACCOUNT=${storage_account}
       Environment=CONTAINER=${container}
-      ExecStart=/opt/adri-trader/ops/offsite/ship-backups.sh
+      ExecStart=/opt/trading-friend/ops/offsite/ship-backups.sh
   - path: /etc/systemd/system/offsite-backup.timer
     content: |
       [Unit]
@@ -39,8 +39,8 @@ write_files:
 runcmd:
   - systemctl enable --now docker
   - systemctl enable --now fail2ban
-  - git clone ${repo_url} /opt/adri-trader
-  - chown -R deploy:deploy /opt/adri-trader
+  - git clone ${repo_url} /opt/trading-friend
+  - chown -R deploy:deploy /opt/trading-friend
   - usermod -aG docker deploy
   - systemctl daemon-reload
   - systemctl enable --now offsite-backup.timer

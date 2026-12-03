@@ -59,7 +59,7 @@ código (`#trivy:ignore`); 8 falsos positivos de gitleaks (valores de ejemplo ex
 ## Release y promoción
 
 1. **Release** (`release.yml`): al crear una etiqueta `vX.Y.Z` corre todo el CI sobre ese commit; si pasa, construye la
-   imagen, la sube a `ghcr.io/adrianrevilla009/adri-trader`, la escanea **por digest** y solo si está limpia la firma,
+   imagen, la sube a `ghcr.io/adrianrevilla009/trading-friend`, la escanea **por digest** y solo si está limpia la firma,
    adjunta la procedencia y el SBOM y verifica la firma.
 2. **Promoción** (`promote.yml`, manual): elige versión y entorno. Resuelve el digest (se promueve por digest, nunca por una
    etiqueta que se pueda mover), **verifica firma y atestaciones** y registra la aprobación. Una imagen sin firma válida no
