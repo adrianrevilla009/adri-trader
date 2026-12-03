@@ -128,7 +128,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [x] Estrategia `breakout` (canal de Donchian: compra al romper el máximo de `entryDays` días, vende al romper por debajo del mínimo de `exitDays`, hasta `maxPositions` posiciones), pensada para activos volátiles, configurable por agente y incluida en el backtest. **Sin probar con datos reales**: no hay prueba de que bata al benchmark.
 - [ ] Repetir el backtest de la fase 2 con el universo volátil y `breakout`, sin abrir el holdout (necesita descargar datos: se hace en tu equipo). Ninguna de las cuatro estrategias anteriores bate al benchmark.
 - [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
-- [ ] Comprobar en la demo el id de eToro de los instrumentos recomendados y rellenarlo desde el catálogo (hoy solo 3 ETFs lo tienen); `config/universe.yml` queda obsoleto.
+- [ ] Comprobar en la demo el id de eToro de los instrumentos recomendados y rellenarlo desde el catálogo (hoy solo 3 ETFs lo tienen). (`config/universe.yml` ya está eliminado: el universo vive en el catálogo.)
 
 **Ejecución en eToro**
 
