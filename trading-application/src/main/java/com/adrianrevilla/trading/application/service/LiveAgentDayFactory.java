@@ -38,6 +38,7 @@ public class LiveAgentDayFactory implements AgentsDayService.DayFactory {
     private final Alerter alerter;
     private final Function<Set<Isin>, RiskConfig> riskFor;
     private final java.util.function.Supplier<Set<Isin>> tradable;
+    private final java.util.function.BiPredicate<Isin, java.time.LocalDate> expectedClosed;
 
     /**
      * @param account the shared broker (the whole account); each agent gets its own budget view of it
@@ -49,6 +50,17 @@ public class LiveAgentDayFactory implements AgentsDayService.DayFactory {
             OrderRepository orders, Broker account, KillSwitch killSwitch, TradingDayLog dayLog, ArenaJournal journal,
             Alerter alerter, Function<Set<Isin>, RiskConfig> riskFor,
             java.util.function.Supplier<Set<Isin>> tradable) {
+        this(catalog, bars, execution, orders, account, killSwitch, dayLog, journal, alerter, riskFor, tradable,
+                (isin, day) -> false);
+    }
+
+    /** @param expectedClosed true when the exchange of the instrument is closed that day by its calendar */
+    public LiveAgentDayFactory(StrategyCatalog catalog, BarRepository bars, ExecutionService execution,
+            OrderRepository orders, Broker account, KillSwitch killSwitch, TradingDayLog dayLog, ArenaJournal journal,
+            Alerter alerter, Function<Set<Isin>, RiskConfig> riskFor,
+            java.util.function.Supplier<Set<Isin>> tradable,
+            java.util.function.BiPredicate<Isin, java.time.LocalDate> expectedClosed) {
+        this.expectedClosed = expectedClosed;
         this.catalog = catalog;
         this.bars = bars;
         this.execution = execution;
@@ -76,6 +88,6 @@ public class LiveAgentDayFactory implements AgentsDayService.DayFactory {
         RiskManager risk = RiskManager.standard(riskFor.apply(Set.copyOf(agent.universe())), killSwitch);
         List<Isin> universe = agent.universe();
         return new TradingDayService(agent.id(), strategy, universe, bars, execution, orders, budget,
-                killSwitch, risk, dayLog, journal, alerter, false, RealTradingGate.closed());
+                killSwitch, risk, dayLog, journal, alerter, false, RealTradingGate.closed(), expectedClosed);
     }
 }

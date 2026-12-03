@@ -89,7 +89,7 @@ public class LiveConfig {
     RunAgentsDay runAgentsDay(AgentStore agentStore, StrategyCatalog catalog, Broker liveBroker,
             ExecutionService liveExecution, OrderRepository orders, KillSwitch killSwitch, BarRepository bars,
             TradingDayLog dayLog, ArenaJournal journal, Alerter alerter, EtoroProperties etoro,
-            ManageMode modes, InstrumentService instruments) {
+            ManageMode modes, InstrumentService instruments, JdbcInstrumentStore catalogue) {
         Function<Set<Isin>, RiskConfig> riskFor = universe -> {
             RiskConfig d = RiskConfig.defaults(universe);
             // eToro's minimum order replaces the default minimum: smaller orders are dropped, not sent and rejected later
@@ -97,7 +97,10 @@ public class LiveConfig {
                     d.maxParticipation(), etoro.minOrderAmount(), d.fatFingerPct(), d.whitelist());
         };
         var factory = new LiveAgentDayFactory(catalog, bars, liveExecution, orders, liveBroker, killSwitch, dayLog,
-                journal, alerter, riskFor, instruments::tradable);
+                journal, alerter, riskFor, instruments::tradable,
+                // a day the exchange of the instrument is closed by its calendar is a day off, not a data failure
+                (isin, day) -> catalogue.find(isin).map(i -> !com.adrianrevilla.trading.data.domain.ExchangeCalendars
+                        .forExchange(i.exchange()).isTradingDay(day)).orElse(false));
         return new AgentsDayService(agentStore, factory, alerter, () -> TradingMode.valueOf(modes.current().mode()));
     }
 
