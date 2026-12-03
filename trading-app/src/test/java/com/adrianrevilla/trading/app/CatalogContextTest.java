@@ -56,7 +56,11 @@ class CatalogContextTest {
         JsonNode all = JSON.readTree(call("GET", "/api/catalog", null).body());
         assertThat(all.size()).isGreaterThan(20);
         // the three ETFs verified in the demo: the one from the environment and two from the recommended list
-        assertThat(JSON.readTree(call("GET", "/api/instruments", null).body())).hasSize(3);
+        // (the other tests of this class may add more ids, and the database is shared)
+        var tradable = new java.util.ArrayList<String>();
+        JSON.readTree(call("GET", "/api/instruments", null).body()).forEach(n -> tradable.add(n.asText()));
+        assertThat(tradable).contains("IE00B4L5Y983", "IE00B5BMR087", "IE00BKM4GZ66")
+                .doesNotContain("US67066G1040", "NL0010273215");
         JsonNode nvda = JSON.readTree(call("GET", "/api/catalog/US67066G1040", null).body());
         assertThat(nvda.get("tradable").asBoolean()).isFalse();
         assertThat(nvda.get("type").asText()).isEqualTo("STOCK");
