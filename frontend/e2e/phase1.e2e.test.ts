@@ -66,7 +66,7 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
   });
 
   it("manages the instrument catalogue: add, set the eToro id, audit, and protect what an agent uses", async () => {
-    const body = { isin: "US0378331005", exchange: "NASDAQ", currency: "USD", type: "STOCK" as const, name: "Apple", sector: "Technology", dataTicker: "AAPL" };
+    const body = { isin: "US64110L1061", exchange: "NASDAQ", currency: "USD", type: "STOCK" as const, name: "Netflix", sector: "Technology", dataTicker: "NFLX" };
     const added = await api.addInstrument(body);
     expect(added).toMatchObject({ isin: body.isin, active: true, brokerId: null, tradable: false });
     expect((await api.instruments())).not.toContain(body.isin); // no eToro id yet: listed, not tradable
