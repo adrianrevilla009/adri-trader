@@ -40,3 +40,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0034](0034-universo-multiactivo-configurable.md) | Universo multiactivo y configurable: acciones y ETFs de cualquier mercado (sustituye a 0001) |
 | [0035](0035-moneda-base-configurable.md) | Moneda base configurable (la de la cuenta del bróker); precios convertidos al leer |
 | [0036](0036-dias-con-varias-bolsas.md) | Agentes con varias bolsas: un día sin barra de algún instrumento no se opera |
+| [0037](0037-dividendos.md) | Dividendos: identificar el evento y devengar por agente como estimación hasta verificar eToro |

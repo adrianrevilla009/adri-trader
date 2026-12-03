@@ -2,24 +2,30 @@ package com.adrianrevilla.trading.app.config;
 
 import com.adrianrevilla.trading.adapter.out.marketdata.CsvDirectoryBarSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooBarSource;
+import com.adrianrevilla.trading.adapter.out.marketdata.YahooDividendSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooFxSource;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcArenaJournal;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcBarRepository;
+import com.adrianrevilla.trading.adapter.out.persistence.JdbcDividendLedger;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcFxRateRepository;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcInstrumentStore;
+import com.adrianrevilla.trading.application.port.in.AccrueDividends;
 import com.adrianrevilla.trading.application.port.in.IngestMarketData;
 import com.adrianrevilla.trading.application.port.in.RunArenaDay;
 import com.adrianrevilla.trading.application.port.out.ArenaJournal;
 import com.adrianrevilla.trading.application.service.ArenaDayService;
 import com.adrianrevilla.trading.application.service.ConvertingBarRepository;
+import com.adrianrevilla.trading.application.service.DailyDividendIngestionService;
 import com.adrianrevilla.trading.application.service.DailyFxIngestionService;
 import com.adrianrevilla.trading.application.service.DailyIngestionService;
+import com.adrianrevilla.trading.application.service.DividendAccrualService;
 import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.arena.adapter.out.report.FileArenaReportPublisher;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
 import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import com.adrianrevilla.trading.core.domain.Instrument;
 import com.adrianrevilla.trading.core.domain.Isin;
+import com.adrianrevilla.trading.data.application.DividendIngestionService;
 import com.adrianrevilla.trading.data.application.FxIngestionService;
 import com.adrianrevilla.trading.data.application.IngestionService;
 import com.adrianrevilla.trading.data.application.port.out.BarRepository;
@@ -61,7 +67,7 @@ public class DataConfig {
     @ConditionalOnProperty(name = "trading.ingestion.enabled", havingValue = "true")
     ScheduledIngestion scheduledIngestion(IngestionService service, Alerter alerter, IngestionProperties props,
             java.time.Clock clock, JdbcInstrumentStore catalogue, InstrumentService instruments,
-            FxRateRepository fxRates, CurrencyProperties currency) {
+            FxRateRepository fxRates, CurrencyProperties currency, DataSource dataSource) {
         BarSource source;
         if (props.source().equals("yahoo")) {
             // the Yahoo symbol of each ISIN comes from the catalogue (ADR-0034), read on every fetch
@@ -86,9 +92,23 @@ public class DataConfig {
                     () -> catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
                             .map(Instrument::currency).collect(java.util.stream.Collectors.toSet()),
                     alerter, 2000);
+            // dividends last: they need the instruments (created with their bars) and the fills already in the ledger (ADR-0037)
+            JdbcDividendLedger dividendLedger = new JdbcDividendLedger(dataSource);
+            YahooBarSource dividendFeed = new YahooBarSource(props.yahooBaseUrl(),
+                    isin -> catalogue.find(isin).map(Instrument::dataTicker),
+                    java.time.LocalDate.now(clock).getYear() - 1, java.time.LocalDate.now(clock));
+            IngestMarketData dividends = new DailyDividendIngestionService(
+                    new DividendIngestionService(new YahooDividendSource(dividendFeed), dividendLedger),
+                    () -> catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker).toList(),
+                    alerter);
+            AccrueDividends accrual = new DividendAccrualService(dividendLedger, dividendLedger, dividendLedger, alerter,
+                    clock, 45);
             job = () -> {
                 fx.run();
-                return bars.run();
+                int n = bars.run();
+                dividends.run();
+                accrual.run();
+                return n;
             };
         }
         return new ScheduledIngestion(job, props.runOnStartup());

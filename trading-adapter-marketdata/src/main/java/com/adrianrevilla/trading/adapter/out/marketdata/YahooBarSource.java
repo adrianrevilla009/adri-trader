@@ -3,6 +3,7 @@ package com.adrianrevilla.trading.adapter.out.marketdata;
 import com.adrianrevilla.trading.core.domain.Bar;
 import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.data.application.port.out.BarSource;
+import com.adrianrevilla.trading.data.domain.Dividend;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -77,6 +78,44 @@ public class YahooBarSource implements BarSource {
         }
         if (byDate.isEmpty()) {
             throw new IOException("Yahoo returned no data for " + ticker);
+        }
+        return List.copyOf(byDate.values());
+    }
+
+    /**
+     * The cash dividends Yahoo lists for the ISIN (the {@code events.dividends} of the same chart answer), in date order. A
+     * share that pays none gives an empty list. The ex-dividend day is the date at the exchange, like the session date of
+     * the bars. Yahoo states the amount in the currency it quotes the share in.
+     */
+    public List<Dividend> fetchDividends(Isin isin) throws IOException {
+        String ticker = tickers.apply(isin).filter(t -> !t.isBlank()).orElse(null);
+        if (ticker == null) {
+            throw new IOException("No Yahoo ticker configured for " + isin.value());
+        }
+        TreeMap<LocalDate, Dividend> byDate = new TreeMap<>();
+        for (int year = fromYear; year <= today.getYear(); year += CHUNK_YEARS) {
+            long p1 = LocalDate.of(year, 1, 1).atStartOfDay().toEpochSecond(ZoneOffset.UTC);
+            long p2 = LocalDate.of(year + CHUNK_YEARS, 1, 1).atStartOfDay().toEpochSecond(ZoneOffset.UTC);
+            String body = get(baseUrl + "/v8/finance/chart/" + ticker + "?period1=" + p1 + "&period2=" + p2
+                    + "&interval=1d&events=div");
+            if (body.isBlank()) {
+                continue;
+            }
+            JsonNode result = json.readTree(body).path("chart").path("result");
+            if (!result.isArray() || result.isEmpty()) {
+                continue;
+            }
+            JsonNode r = result.get(0);
+            long gmtOffset = r.path("meta").path("gmtoffset").asLong(0);
+            for (JsonNode d : r.path("events").path("dividends")) {
+                double amount = d.path("amount").asDouble(0);
+                if (amount <= 0 || !d.path("date").canConvertToLong()) {
+                    continue;
+                }
+                LocalDate day = Instant.ofEpochSecond(d.path("date").asLong() + gmtOffset).atZone(ZoneOffset.UTC)
+                        .toLocalDate();
+                byDate.put(day, new Dividend(day, BigDecimal.valueOf(amount).setScale(6, java.math.RoundingMode.HALF_UP)));
+            }
         }
         return List.copyOf(byDate.values());
     }
