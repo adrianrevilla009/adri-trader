@@ -82,6 +82,11 @@ class IngestionPerExchangeTest {
         public List<Long> allInstrumentIds() {
             return List.of(1L);
         }
+
+        @Override
+        public String instrumentCurrency(long instrumentId) {
+            return "USD";
+        }
     }
 
     private static Bar bar(String date) {

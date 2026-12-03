@@ -2,13 +2,17 @@ package com.adrianrevilla.trading.app.config;
 
 import com.adrianrevilla.trading.adapter.out.marketdata.CsvDirectoryBarSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooBarSource;
+import com.adrianrevilla.trading.adapter.out.marketdata.YahooFxSource;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcArenaJournal;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcBarRepository;
+import com.adrianrevilla.trading.adapter.out.persistence.JdbcFxRateRepository;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcInstrumentStore;
 import com.adrianrevilla.trading.application.port.in.IngestMarketData;
 import com.adrianrevilla.trading.application.port.in.RunArenaDay;
 import com.adrianrevilla.trading.application.port.out.ArenaJournal;
 import com.adrianrevilla.trading.application.service.ArenaDayService;
+import com.adrianrevilla.trading.application.service.ConvertingBarRepository;
+import com.adrianrevilla.trading.application.service.DailyFxIngestionService;
 import com.adrianrevilla.trading.application.service.DailyIngestionService;
 import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.arena.adapter.out.report.FileArenaReportPublisher;
@@ -16,9 +20,11 @@ import com.adrianrevilla.trading.core.application.port.out.Alerter;
 import com.adrianrevilla.trading.core.domain.CapitalPolicy;
 import com.adrianrevilla.trading.core.domain.Instrument;
 import com.adrianrevilla.trading.core.domain.Isin;
+import com.adrianrevilla.trading.data.application.FxIngestionService;
 import com.adrianrevilla.trading.data.application.IngestionService;
 import com.adrianrevilla.trading.data.application.port.out.BarRepository;
 import com.adrianrevilla.trading.data.application.port.out.BarSource;
+import com.adrianrevilla.trading.data.application.port.out.FxRateRepository;
 import java.nio.file.Path;
 import java.util.List;
 import javax.sql.DataSource;
@@ -34,8 +40,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class DataConfig {
 
     @Bean
-    BarRepository barRepository(DataSource dataSource) {
-        return new JdbcBarRepository(dataSource);
+    FxRateRepository fxRateRepository(DataSource dataSource) {
+        return new JdbcFxRateRepository(dataSource);
+    }
+
+    /** Prices are stored in the currency of each instrument and come out in the base currency (ADR-0035). */
+    @Bean
+    BarRepository barRepository(DataSource dataSource, FxRateRepository fxRates, CurrencyProperties currency) {
+        return new ConvertingBarRepository(new JdbcBarRepository(dataSource), fxRates, currency.base());
     }
 
     @Bean
@@ -48,7 +60,8 @@ public class DataConfig {
     @Bean
     @ConditionalOnProperty(name = "trading.ingestion.enabled", havingValue = "true")
     ScheduledIngestion scheduledIngestion(IngestionService service, Alerter alerter, IngestionProperties props,
-            java.time.Clock clock, JdbcInstrumentStore catalogue, InstrumentService instruments) {
+            java.time.Clock clock, JdbcInstrumentStore catalogue, InstrumentService instruments,
+            FxRateRepository fxRates, CurrencyProperties currency) {
         BarSource source;
         if (props.source().equals("yahoo")) {
             // the Yahoo symbol of each ISIN comes from the catalogue (ADR-0034), read on every fetch
@@ -60,9 +73,24 @@ public class DataConfig {
         }
         // every active catalogue entry with a data ticker, read on every run (instruments is only here to seed first)
         java.util.Objects.requireNonNull(instruments, "instruments");
-        IngestMarketData job = new DailyIngestionService(service, source,
+        IngestMarketData bars = new DailyIngestionService(service, source,
                 () -> catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker).toList(),
                 alerter, 2000, clock, 30);
+        IngestMarketData job = bars;
+        if (props.source().equals("yahoo")) {
+            // the exchange rates first: the prices of an instrument in another currency are useless without them
+            IngestMarketData fx = new DailyFxIngestionService(
+                    new FxIngestionService(new YahooFxSource(props.yahooBaseUrl(), props.fromYear(),
+                            java.time.LocalDate.now(clock)), fxRates),
+                    currency.base(),
+                    () -> catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
+                            .map(Instrument::currency).collect(java.util.stream.Collectors.toSet()),
+                    alerter, 2000);
+            job = () -> {
+                fx.run();
+                return bars.run();
+            };
+        }
         return new ScheduledIngestion(job, props.runOnStartup());
     }
 

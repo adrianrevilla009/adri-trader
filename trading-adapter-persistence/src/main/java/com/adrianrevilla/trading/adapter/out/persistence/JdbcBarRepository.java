@@ -131,6 +131,13 @@ public class JdbcBarRepository implements BarRepository {
         return new ArrayList<>(jdbc.query("SELECT id FROM instrument ORDER BY id", (rs, i) -> rs.getLong(1)));
     }
 
+    @Override
+    public String instrumentCurrency(long instrumentId) {
+        return jdbc.query("SELECT currency FROM instrument WHERE id = ?", (rs, i) -> rs.getString(1).trim(),
+                instrumentId).stream().findFirst().orElseThrow(
+                        () -> new IllegalArgumentException("no instrument with id " + instrumentId));
+    }
+
     private static Bar bar(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Bar(rs.getDate(1).toLocalDate(), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4),
                 rs.getBigDecimal(5), rs.getLong(6), rs.getDate(7).toLocalDate());

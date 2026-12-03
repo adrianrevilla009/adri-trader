@@ -37,4 +37,7 @@ public interface BarRepository {
     int openCriticalIssues(long instrumentId);
 
     List<Long> allInstrumentIds();
+
+    /** The currency the bars of the instrument are quoted in (ISO code, e.g. EUR, USD). */
+    String instrumentCurrency(long instrumentId);
 }

@@ -38,3 +38,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0032](0032-estrategia-de-pruebas.md) | Estrategia de pruebas por capas y mutación como puerta |
 | [0033](0033-escalado-configurable.md) | Escalado configurable: pasos por agente, límites por configuración, confirmación manual |
 | [0034](0034-universo-multiactivo-configurable.md) | Universo multiactivo y configurable: acciones y ETFs de cualquier mercado (sustituye a 0001) |
+| [0035](0035-moneda-base-configurable.md) | Moneda base configurable (la de la cuenta del bróker); precios convertidos al leer |

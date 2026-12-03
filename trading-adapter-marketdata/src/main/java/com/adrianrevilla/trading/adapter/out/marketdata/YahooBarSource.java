@@ -63,6 +63,11 @@ public class YahooBarSource implements BarSource {
         if (ticker == null) {
             throw new IOException("No Yahoo ticker configured for " + isin.value());
         }
+        return fetchTicker(ticker);
+    }
+
+    /** The daily bars of a Yahoo symbol, in four-year chunks, GET only. Also used for currency pairs (EURUSD=X). */
+    public List<Bar> fetchTicker(String ticker) throws IOException {
         TreeMap<LocalDate, Bar> byDate = new TreeMap<>();
         for (int year = fromYear; year <= today.getYear(); year += CHUNK_YEARS) {
             long p1 = LocalDate.of(year, 1, 1).atStartOfDay().toEpochSecond(ZoneOffset.UTC);

@@ -1,6 +1,6 @@
 # 0034. Universo multiactivo y configurable: acciones y ETFs de cualquier mercado
 
-- **Estado:** Aceptada
+- **Estado:** Aceptada. El punto 4 (moneda base EUR) queda precisado por [ADR-0035](0035-moneda-base-configurable.md): la moneda base es configurable y por defecto la de la cuenta del bróker (USD).
 - **Fecha:** 2026-12-03
 - **Fuente:** decisión del titular («invertir en todos los sectores y mercados, con ETFs y acciones, para tener el máximo éxito
   posible»; «el mercado será el recomendado y configurable»). Sustituye a [ADR-0001](0001-universo-v1.md) y amplía
