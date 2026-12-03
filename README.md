@@ -117,7 +117,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 
 - [x] Decidido: universo multiactivo y configurable, acciones y ETFs de cualquier mercado ([ADR-0034](docs/adr/0034-universo-multiactivo-configurable.md)).
 - [x] Catálogo de instrumentos en la base de datos, gestionado por la API, con el universo recomendado como semilla (ADR-0034).
-- [ ] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar) y selector de universo del formulario de agentes con el catálogo.
+- [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [ ] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra; falta decidir cómo tratar el cierre de una de ellas (arrastrar el último precio o dejar fuera ese instrumento ese día).
 - [ ] Ciclo diario después del cierre de EE. UU. (hoy 19:15 Berlín, antes de que abra Wall Street).
