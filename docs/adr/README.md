@@ -42,3 +42,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0036](0036-dias-con-varias-bolsas.md) | Agentes con varias bolsas: un día sin barra de algún instrumento no se opera |
 | [0037](0037-dividendos.md) | Dividendos: identificar el evento y devengar por agente como estimación hasta verificar eToro |
 | [0038](0038-costes-de-ejecucion.md) | Costes de ejecución: un modelo configurable (spread, deslizamiento, conversión), anclado a lo medido en eToro |
+| [0039](0039-tipos-oficiales-bce-libro-fiscal.md) | Tipos oficiales del BCE para el libro fiscal (serie aparte, nunca sobrescrita, sin estimar huecos) |

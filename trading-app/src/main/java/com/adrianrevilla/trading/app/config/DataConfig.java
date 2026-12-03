@@ -1,12 +1,14 @@
 package com.adrianrevilla.trading.app.config;
 
 import com.adrianrevilla.trading.adapter.out.marketdata.CsvDirectoryBarSource;
+import com.adrianrevilla.trading.adapter.out.marketdata.EcbFxSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooBarSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooDividendSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooFxSource;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcArenaJournal;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcBarRepository;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcDividendLedger;
+import com.adrianrevilla.trading.adapter.out.persistence.JdbcEcbRateRepository;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcFxRateRepository;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcInstrumentStore;
 import com.adrianrevilla.trading.application.port.in.AccrueDividends;
@@ -16,6 +18,7 @@ import com.adrianrevilla.trading.application.port.out.ArenaJournal;
 import com.adrianrevilla.trading.application.service.ArenaDayService;
 import com.adrianrevilla.trading.application.service.ConvertingBarRepository;
 import com.adrianrevilla.trading.application.service.DailyDividendIngestionService;
+import com.adrianrevilla.trading.application.service.DailyEcbRatesService;
 import com.adrianrevilla.trading.application.service.DailyFxIngestionService;
 import com.adrianrevilla.trading.application.service.DailyIngestionService;
 import com.adrianrevilla.trading.application.service.DividendAccrualService;
@@ -67,7 +70,7 @@ public class DataConfig {
     @ConditionalOnProperty(name = "trading.ingestion.enabled", havingValue = "true")
     ScheduledIngestion scheduledIngestion(IngestionService service, Alerter alerter, IngestionProperties props,
             java.time.Clock clock, JdbcInstrumentStore catalogue, InstrumentService instruments,
-            FxRateRepository fxRates, CurrencyProperties currency, DataSource dataSource) {
+            FxRateRepository fxRates, CurrencyProperties currency, DataSource dataSource, EcbProperties ecb) {
         BarSource source;
         if (props.source().equals("yahoo")) {
             // the Yahoo symbol of each ISIN comes from the catalogue (ADR-0034), read on every fetch
@@ -103,8 +106,19 @@ public class DataConfig {
                     alerter);
             AccrueDividends accrual = new DividendAccrualService(dividendLedger, dividendLedger, dividendLedger, alerter,
                     clock, 45);
+            // official rates for the tax ledger only (ADR-0039): the base currency and those of the catalogue
+            IngestMarketData ecbRates = new DailyEcbRatesService(
+                    new FxIngestionService(new EcbFxSource(ecb.baseUrl(), props.fromYear()),
+                            new JdbcEcbRateRepository(dataSource)),
+                    () -> {
+                        var all = catalogue.findAll().stream().filter(Instrument::active).map(Instrument::currency)
+                                .collect(java.util.stream.Collectors.toCollection(java.util.HashSet::new));
+                        all.add(currency.base());
+                        return all;
+                    }, alerter);
             job = () -> {
                 fx.run();
+                ecbRates.run();
                 int n = bars.run();
                 dividends.run();
                 accrual.run();
