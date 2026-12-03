@@ -63,6 +63,29 @@ class InstrumentServiceTest {
     }
 
     @Test
+    void anEtoroIdAlreadyInUseIsAConflictNotADatabaseError() {
+        service.add(nvda(1137L, true), "a");
+
+        assertThatThrownBy(() -> service.add(new AddInstrument(SAP, "XETRA", "EUR", "STOCK", "SAP", "", "SAP.DE", 1137L,
+                true), "a")).isInstanceOf(InstrumentInUseException.class).hasMessageContaining("1137");
+        service.add(new AddInstrument(SAP, "XETRA", "EUR", "STOCK", "SAP", "", "SAP.DE", null, true), "a");
+        assertThatThrownBy(() -> service.update(SAP, new UpdateInstrument(null, null, null, 1137L, null, null), "a"))
+                .isInstanceOf(InstrumentInUseException.class);
+        // the instrument that owns the id can be updated with its own id
+        service.update(NVDA, new UpdateInstrument("NVIDIA Corp", null, null, 1137L, null, null), "a");
+    }
+
+    @Test
+    void seedLeavesOutAnEtoroIdThatBelongsToAnotherInstrument() {
+        service.add(nvda(1137L, true), "a");
+
+        service.seed(List.of(new Instrument(new Isin(SAP), "XETRA", "EUR", AssetType.STOCK, "SAP", "", "SAP.DE", 1137L,
+                true)), "seed");
+
+        assertThat(service.findInstrument(SAP)).get().satisfies(v -> assertThat(v.brokerId()).isNull());
+    }
+
+    @Test
     void rejectsADuplicateAndBadInputWithoutStoringAnything() {
         service.add(nvda(null, true), "a");
         assertThatThrownBy(() -> service.add(nvda(null, true), "a"))

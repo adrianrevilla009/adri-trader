@@ -134,16 +134,18 @@ public final class SimulatedBroker implements Broker {
         if (open == null) {
             return; // no price today: stays pending
         }
-        BigDecimal amount = buyTarget(id).multiply(scale, MC).min(cash);
+        BigDecimal fee = costs.fixedFee(r.isin());
+        // the fixed fee is paid on top of the amount invested (ADR-0041), so the cash has to cover both
+        BigDecimal amount = buyTarget(id).multiply(scale, MC).min(cash.subtract(fee));
         if (amount.signum() <= 0) {
             finish(id, o, o.filledAmountEur().signum() > 0 ? OrderState.CANCELLED : OrderState.REJECTED);
             return;
         }
         BigDecimal price = open.multiply(BigDecimal.ONE.add(costs.adverseFraction(r.isin())), MC);
         BigDecimal qty = amount.divide(price, MC);
-        cash = cash.subtract(amount);
+        cash = cash.subtract(amount).subtract(fee);
         units.merge(r.isin(), qty, BigDecimal::add);
-        record(date, id, r, o, qty, price, amount, qty.multiply(price.subtract(open), MC));
+        record(date, id, r, o, qty, price, amount, qty.multiply(price.subtract(open), MC).add(fee));
     }
 
     private void fillSell(LocalDate date, UUID id, Map<Isin, BigDecimal> opens) {
@@ -161,14 +163,15 @@ public final class SimulatedBroker implements Broker {
         }
         BigDecimal price = open.multiply(BigDecimal.ONE.subtract(costs.adverseFraction(r.isin())), MC);
         BigDecimal amount = qty.multiply(price, MC);
-        cash = cash.add(amount);
+        BigDecimal fee = costs.fixedFee(r.isin());
+        cash = cash.add(amount).subtract(fee);   // the fixed fee comes out of the proceeds (ADR-0041)
         BigDecimal left = held.subtract(qty);
         if (left.compareTo(DUST) < 0) {
             units.remove(r.isin());
         } else {
             units.put(r.isin(), left);
         }
-        record(date, id, r, o, qty, price, amount, qty.multiply(open.subtract(price), MC));
+        record(date, id, r, o, qty, price, amount, qty.multiply(open.subtract(price), MC).add(fee));
     }
 
     private void record(LocalDate date, UUID id, OrderRequest r, BrokerOrder o, BigDecimal qty, BigDecimal price,

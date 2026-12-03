@@ -44,3 +44,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0038](0038-costes-de-ejecucion.md) | Costes de ejecución: un modelo configurable (spread, deslizamiento, conversión), anclado a lo medido en eToro |
 | [0039](0039-tipos-oficiales-bce-libro-fiscal.md) | Tipos oficiales del BCE para el libro fiscal (serie aparte, nunca sobrescrita, sin estimar huecos) |
 | [0040](0040-comision-fija-por-operacion.md) | Comisión fija por operación medida en la demo (1 USD en acciones y SXR8), todavía sin modelar |
+| [0041](0041-comision-fija-en-el-modelo-de-costes.md) | Comisión fija por operación en el modelo de costes (1 por defecto, por ISIN, pagada encima de la compra) |

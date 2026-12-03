@@ -20,7 +20,8 @@ class CostModelTest {
 
     @Test
     void conversionFeeOnlyForInstrumentsInAnotherCurrency() {
-        var m = new CostModel(new BigDecimal("10"), Map.of(), new BigDecimal("5"), new BigDecimal("75"), Set.of(US_STOCK));
+        var m = new CostModel(new BigDecimal("10"), Map.of(), new BigDecimal("5"), new BigDecimal("75"), Set.of(US_STOCK),
+                BigDecimal.ZERO, Map.of());
 
         assertThat(m.adverseFraction(US_STOCK)).isEqualByComparingTo("0.0085");
         assertThat(m.adverseFraction(EUR_ETF)).isEqualByComparingTo("0.0010");
@@ -29,7 +30,7 @@ class CostModelTest {
     @Test
     void perInstrumentSpreadOverridesTheDefault() {
         var m = new CostModel(new BigDecimal("10"), Map.of(US_STOCK, new BigDecimal("2")), BigDecimal.ZERO, BigDecimal.ZERO,
-                Set.of());
+                Set.of(), BigDecimal.ZERO, Map.of());
 
         assertThat(m.adverseFraction(US_STOCK)).isEqualByComparingTo("0.0001");
     }
@@ -37,5 +38,15 @@ class CostModelTest {
     @Test
     void negativeCostsAreRejected() {
         assertThatThrownBy(() -> CostModel.of("-1", "0")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void fixedFeeIsPerInstrumentWithADefault() {
+        var m = new CostModel(BigDecimal.ZERO, Map.of(), BigDecimal.ZERO, BigDecimal.ZERO, Set.of(), BigDecimal.ONE,
+                Map.of(EUR_ETF, BigDecimal.ZERO));
+
+        assertThat(m.fixedFee(US_STOCK)).isEqualByComparingTo("1");
+        assertThat(m.fixedFee(EUR_ETF)).isEqualByComparingTo("0");
+        assertThat(m.adverseFraction(US_STOCK)).isEqualByComparingTo("0");
     }
 }

@@ -50,6 +50,39 @@ class SimulatedBrokerTest {
         assertThat(broker.lookup(order.internalId()).orElseThrow().state()).isEqualTo(OrderState.FILLED);
     }
 
+    private static final ExecutionCosts ONE_FIXED = new ExecutionCosts() {
+        public BigDecimal adverseFraction(Isin isin) {
+            return BigDecimal.ZERO;
+        }
+
+        public BigDecimal fixedFee(Isin isin) {
+            return BigDecimal.ONE;
+        }
+    };
+
+    @Test
+    void theFixedFeeIsPaidOnTopOfABuyAndTakenFromTheProceedsOfASale() throws Exception {
+        var broker = new SimulatedBroker(ONE_FIXED, bd("100"));
+        broker.submit(buy(A, "10"));
+        broker.executePending(Map.of(A, bd("10")));
+        assertThat(broker.positions().get(A)).isEqualByComparingTo("1");   // 10 invested, 1 paid on top
+        assertThat(broker.cash()).isEqualByComparingTo("89");
+
+        broker.submit(new OrderRequest(UUID.randomUUID(), "t", A, Side.SELL, bd("1"), null, true));
+        broker.executePending(Map.of(A, bd("10")));
+        assertThat(broker.cash()).isEqualByComparingTo("98");               // 89 + 10 proceeds - 1 fee
+    }
+
+    @Test
+    void aBuyThatCannotPayItsFeeIsRejected() throws Exception {
+        var broker = new SimulatedBroker(ONE_FIXED, bd("1"));
+        var order = buy(A, "10");
+        broker.submit(order);
+        broker.executePending(Map.of(A, bd("10")));
+        assertThat(broker.lookup(order.internalId()).orElseThrow().state()).isEqualTo(OrderState.REJECTED);
+        assertThat(broker.cash()).isEqualByComparingTo("1");
+    }
+
     @Test
     void costsAlwaysWorkAgainstTheTrader() throws Exception {
         var broker = new SimulatedBroker(ONE_PERCENT, bd("100"));
