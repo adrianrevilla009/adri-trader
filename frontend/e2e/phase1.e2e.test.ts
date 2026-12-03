@@ -72,8 +72,8 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
     expect((await api.instruments())).not.toContain(body.isin); // no eToro id yet: listed, not tradable
     expect((await failure(api.addInstrument(body))).status).toBe(409);
 
-    const ready = await api.updateInstrument(body.isin, { brokerId: 1001 });
-    expect(ready).toMatchObject({ brokerId: 1001, tradable: true });
+    const ready = await api.updateInstrument(body.isin, { brokerId: 900001 });
+    expect(ready).toMatchObject({ brokerId: 900001, tradable: true });
     expect(await api.instruments()).toContain(body.isin);
     expect((await api.catalog()).map((i) => i.isin)).toContain(body.isin);
     expect((await api.instrumentAudit(body.isin)).every((a) => a.actor === "api:e2e-one")).toBe(true);
