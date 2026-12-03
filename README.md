@@ -111,7 +111,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 **Configuración por defecto: lo mínimo**
 
 - [x] Valores por defecto mínimos: sin configurar, el capital de un agente (API, agente sembrado y arena) es el mínimo que aceptan las reglas (`minOrderAmount / maxWeightPerAsset`, hoy 40) y no tiene pasos de escalado. `TRADING_LIVE_CAPITAL` y `TRADING_ARENA_CAPITAL` lo cambian.
-- [ ] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda de la cuenta; revisar que el capital mínimo en EUR lo respeta con el cambio.
+- [x] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda base: con una base distinta de USD el bot avisa al arrancar (no convierte, no tiene tipo en ese momento). En EUR, 10 cubre los 10 USD mientras el euro valga más que el dólar; con divisas más débiles hay que subirlo a mano.
 
 **Universo y estrategias**
 
