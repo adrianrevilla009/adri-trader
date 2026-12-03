@@ -22,6 +22,11 @@ import java.util.List;
 public final class BacktestMain {
     private BacktestMain() {}
 
+    private static String env(String name, String fallback) {
+        String v = System.getenv(name);
+        return v == null || v.isBlank() ? fallback : v.trim();
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length < 4) {
             // nosemgrep: java-system-out -- this is a command line tool whose job is to print to the console; it does not run inside the service
@@ -31,7 +36,10 @@ public final class BacktestMain {
         List<Isin> universe = Files.readAllLines(Path.of(args[1])).stream().map(String::trim)
                 .filter(l -> !l.isEmpty() && !l.startsWith("#")).map(Isin::new).toList();
         // composition root of the CLI: the use case, its report adapter and its data adapter
-        RunBacktest backtest = new BacktestRunner(new ReportWriter());
+        RunBacktest backtest = new BacktestRunner(new ReportWriter(),
+                // same variables as the bot (trading.costs.*); the CLI does not know the currency of each instrument, so no conversion fee
+                com.adrianrevilla.trading.backtest.domain.CostModel.of(env("TRADING_COSTS_SPREAD_BPS", "10"),
+                        env("TRADING_COSTS_SLIPPAGE_BPS", "5")));
         var outcome = backtest.run(new CsvDirectoryBarSource("csv", Path.of(args[0])), universe, new Isin(args[2]), Path.of(args[3]),
                 args.length > 4 ? args[4] : "unknown", 3);
         // nosemgrep: java-system-out -- this is a command line tool whose job is to print to the console; it does not run inside the service

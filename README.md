@@ -127,7 +127,8 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Tipos oficiales del BCE para el libro fiscal, y la comisión de conversión de eToro en el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
 - [x] Estrategia `breakout` (canal de Donchian: compra al romper el máximo de `entryDays` días, vende al romper por debajo del mínimo de `exitDays`, hasta `maxPositions` posiciones), pensada para activos volátiles, configurable por agente y incluida en el backtest. **Sin probar con datos reales**: no hay prueba de que bata al benchmark.
 - [ ] Repetir el backtest de la fase 2 con el universo volátil y `breakout`, sin abrir el holdout (necesita descargar datos: se hace en tu equipo). Ninguna de las cuatro estrategias anteriores bate al benchmark.
-- [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
+- [x] Modelo de costes único y configurable para arena y backtest (`trading.costs.*`, [ADR-0038](docs/adr/0038-costes-de-ejecucion.md)), con la comisión de conversión para instrumentos en otra moneda. **No comprobado:** el *spread* por defecto (10 pb) sale de una sola consulta de un ETF, y la comisión de conversión real de tu cuenta (por defecto 0).
+- [ ] Medir en eToro (demo y real) el coste de varias operaciones y ajustar `trading.costs` (lo haces tú en casa).
 - [ ] Comprobar en la demo el id de eToro de los instrumentos recomendados y rellenarlo desde el catálogo (hoy solo 3 ETFs lo tienen). (`config/universe.yml` ya está eliminado: el universo vive en el catálogo.)
 
 **Ejecución en eToro**

@@ -124,14 +124,17 @@ public class DataConfig {
     @ConditionalOnProperty(name = "trading.arena.enabled", havingValue = "true")
     ScheduledArena scheduledArena(BarRepository repository, ArenaJournal journal, Alerter alerter,
             ArenaProperties props, CapitalPolicy capitalPolicy, JdbcInstrumentStore catalogue,
-            InstrumentService instruments) {
+            InstrumentService instruments, CostsProperties costs, CurrencyProperties currency) {
         java.util.Objects.requireNonNull(instruments, "instruments"); // the catalogue is seeded before the arena reads it
         // the arena plays the active catalogue instruments that have data (ADR-0034)
         List<Isin> universe = catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
                 .map(Instrument::isin).toList();
         RunArenaDay job = new ArenaDayService(repository, universe,
                 new Isin(props.benchmark()), props.capitalOrMinimum(capitalPolicy), journal, alerter,
-                new FileArenaReportPublisher(Path.of(props.reportDir())), props.start());
+                new FileArenaReportPublisher(Path.of(props.reportDir())), props.start(),
+                costs.toModel(catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
+                        .filter(i -> !i.currency().equals(currency.base())).map(Instrument::isin)
+                        .collect(java.util.stream.Collectors.toSet())));
         return new ScheduledArena(job);
     }
 
