@@ -57,7 +57,7 @@ Las alertas salen de `ops/prometheus/rules/trading.yml` y llegan por Telegram. G
 | `OrdersRejected` | ticket | El broker rechazó órdenes en el último día | Ver `trade_order.note`: id de instrumento, tamaño o sesión |
 | `MarketDataStale` / `NoMarketData` | ticket | Datos obsoletos o inexistentes | Logs de la ingesta; la fuente pudo cambiar o limitar. Los agentes no deben decidir con datos viejos |
 | `CriticalDataIssues` | ticket | Incidencias críticas de calidad de datos | Revisar `data_quality_issue`, corregir o excluir el día y marcarla resuelta |
-| `ArenaNotRunning` | ticket | La arena no registra días | Log del job de las 19:30; suele ser consecuencia de datos que faltan |
+| `ArenaNotRunning` | ticket | La arena no registra días | Log del job de las 22:45; suele ser consecuencia de datos que faltan |
 | `MetricsRefreshFailing` | ticket | La lectura de métricas falla repetidamente | Base de datos lenta o inalcanzable; los paneles muestran valores viejos |
 | `JvmHeapHigh`, `DatabasePoolWaiting`, `ScheduledJobFailing` | ticket | Síntomas de recursos | Panel de Grafana «Runtime» y log de la aplicación |
 | `BotRestartedRecently` | info | El bot reinició hace menos de 5 min | Normal tras un despliegue; si no lo fue, mirar el log (sin memoria, el proceso sale a propósito) |
@@ -84,12 +84,12 @@ TRADING_LIVE_ENABLED=true
 TRADING_LIVE_ISIN=IE00B4L5Y983    # y su id en TRADING_ETORO_INSTRUMENTS (config/dev-universe.env ya los trae)
 ```
 
-Corre de lunes a viernes a las 19:15 (Europe/Berlin), después de la ingesta. Cada orden está limitada a 10 y el agente ve como
+Corre de lunes a viernes a las 22:30 (Europe/Berlin), después de la ingesta (22:15) y del cierre de Wall Street (ADR-0034); los días en que EE. UU. y Europa no cambian la hora a la vez, Wall Street cierra a las 21:00 Berlín y sigue habiendo margen. Cada orden está limitada a 10 y el agente ve como
 máximo su capital (`trading.etoro.max-order-amount`, `TRADING_LIVE_CAPITAL`). Sin capital configurado, el agente arranca con el
 mínimo que aceptan las reglas: mínimo por orden / peso máximo por activo = 10 / 0,25 = 40. Lo mismo vale para la arena
 (`TRADING_ARENA_CAPITAL`). Con `trading.etoro.mode=REAL` la aplicación no arranca.
 
-**Probarlo ya, sin esperar a las 19:15:** `TRADING_LIVE_RUN_ON_STARTUP_DAY=2026-11-25` ejecuta ese día una vez al arrancar, después de
+**Probarlo ya, sin esperar a las 22:30:** `TRADING_LIVE_RUN_ON_STARTUP_DAY=2026-11-25` ejecuta ese día una vez al arrancar, después de
 la ingesta. Usa un día que tenga barra; el día se reclama en la base de datos, así que no se repite.
 
 **Qué mirar** (log y Grafana): `Live day <fecha>: TRADED (sent N, rejected N, unknown N)`. Otros resultados:
@@ -142,7 +142,7 @@ TRADING_API_TOKEN=...             # 16 caracteres o más; es la contraseña de l
 La API escucha en `127.0.0.1:8100` (en compose se publica solo en el loopback del equipo). **Pantalla:** `make ui-install` una vez y
 `make ui` (http://127.0.0.1:5173); pide el token y lo guarda solo en esa pestaña.
 
-**Cómo funciona cada día:** a las 19:15 corre cada agente *activo*, cada uno con su estrategia, su capital y sus instrumentos. Un
+**Cómo funciona cada día:** a las 22:30 corre cada agente *activo*, cada uno con su estrategia, su capital y sus instrumentos. Un
 agente nuevo opera desde el **siguiente** ciclo. Un fallo en un agente se avisa y los demás siguen.
 
 **Reglas que aplica el servidor (la pantalla solo las enseña):**
