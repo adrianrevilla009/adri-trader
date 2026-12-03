@@ -18,6 +18,7 @@
     <dependency><groupId>com.adrianrevilla.trading</groupId><artifactId>trading-execution</artifactId></dependency>
     <dependency><groupId>com.adrianrevilla.trading</groupId><artifactId>trading-risk</artifactId></dependency>
     <dependency><groupId>com.adrianrevilla.trading</groupId><artifactId>trading-strategies</artifactId></dependency>
+    <dependency><groupId>com.adrianrevilla.trading</groupId><artifactId>trading-tax</artifactId></dependency>
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
   </dependencies>
   <!-- Reused by the tests of trading-app (the in-memory agent store). -->
