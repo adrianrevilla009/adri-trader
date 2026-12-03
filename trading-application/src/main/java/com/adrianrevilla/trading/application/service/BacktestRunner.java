@@ -50,12 +50,22 @@ public final class BacktestRunner implements RunBacktest {
     private final BacktestEngine engine = new BacktestEngine();
     private final BacktestReportPublisher reports;
 
+    private final CostModel costs;
+    private final BacktestConfig cfg;
+    private final BacktestConfig benchCfg;
+
     public BacktestRunner(BacktestReportPublisher reports) {
-        this.reports = reports;
+        this(reports, CostModel.of("10", "5"));
     }
-    private final BacktestConfig cfg = BacktestConfig.defaults().withCosts(CostModel.of("10", "5"))
-            .withMinOrder(BigDecimal.ONE).withAdjuster(TargetAdjuster.maxWeightPerAsset(new BigDecimal("0.25")));
-    private final BacktestConfig benchCfg = cfg.withAdjuster(TargetAdjuster.NONE);
+
+    /** @param costs what crossing the market costs (ADR-0038) */
+    public BacktestRunner(BacktestReportPublisher reports, CostModel costs) {
+        this.reports = reports;
+        this.costs = costs;
+        this.cfg = BacktestConfig.defaults().withCosts(costs).withMinOrder(BigDecimal.ONE)
+                .withAdjuster(TargetAdjuster.maxWeightPerAsset(new BigDecimal("0.25")));
+        this.benchCfg = cfg.withAdjuster(TargetAdjuster.NONE);
+    }
 
     /**
      * Critical issues that matter for this run: only dates inside the common window, and a day missing in every
@@ -162,7 +172,9 @@ public final class BacktestRunner implements RunBacktest {
                     reasons.isEmpty(), reasons));
 
             var meta = new BacktestReportPublisher.RunMeta(s.family() + "-" + hash.substring(0, 8), s.family(),
-                    "param=" + s.param() + ", costs 10bps spread + 5bps slippage, cap 25%, design period "
+                    "param=" + s.param() + ", costs " + costs.defaultSpreadBps().toPlainString() + "bps spread + "
+                            + costs.slippageBps().toPlainString() + "bps slippage + " + costs.conversionBps().toPlainString()
+                            + "bps conversion, cap 25%, design period "
                             + dataStart + ".." + designEnd, hash, gitCommit);
             reports.write(outDir, meta, res, m, benchMetrics);
         }

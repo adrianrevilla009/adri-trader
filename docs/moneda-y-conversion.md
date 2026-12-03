@@ -31,5 +31,5 @@ una acción en euros vista desde USD sube o baja con el cambio. **No** modela to
 ## Pendiente antes de dinero real
 
 - [ ] Ver si la cuenta real puede abrirse como cuenta en EUR y confirmar la comisión exacta.
-- [ ] Decidir si el modelo de costes incluye la conversión (ADR nueva si cambia).
+- [x] El modelo de costes incluye la conversión, configurable y a 0 por defecto ([ADR-0038](adr/0038-costes-de-ejecucion.md)); falta fijar la cifra real de tu cuenta.
 - [ ] Probar una orden real mínima y revisar el precio y la moneda que devuelve la API.

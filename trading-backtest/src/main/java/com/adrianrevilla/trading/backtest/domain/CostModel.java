@@ -3,20 +3,30 @@ package com.adrianrevilla.trading.backtest.domain;
 import com.adrianrevilla.trading.core.domain.Isin;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Execution costs, all configurable (ADR-0004). Commission is 0 on eToro real ETFs, so the cost is half the
- * spread (per instrument, in basis points) plus an extra slippage between decision price and execution price.
+ * Execution costs, all configurable (ADR-0004, ADR-0038). Commission is 0 on eToro real ETFs and stocks, so the cost is
+ * half the spread (per instrument, in basis points) plus an extra slippage between decision price and execution price,
+ * plus, for the instruments that trade in another currency than the account, the currency conversion fee per side.
+ *
+ * @param conversionBps fee per side of changing currency (basis points of the amount); 0 = none charged
+ * @param convertedInstruments instruments whose currency differs from the account currency (they pay the conversion fee)
  */
-public record CostModel(BigDecimal defaultSpreadBps, Map<Isin, BigDecimal> spreadBpsByInstrument, BigDecimal slippageBps)
+public record CostModel(BigDecimal defaultSpreadBps, Map<Isin, BigDecimal> spreadBpsByInstrument, BigDecimal slippageBps,
+        BigDecimal conversionBps, Set<Isin> convertedInstruments)
         implements com.adrianrevilla.trading.core.domain.ExecutionCosts {
 
     public CostModel {
         spreadBpsByInstrument = Map.copyOf(spreadBpsByInstrument);
+        convertedInstruments = Set.copyOf(convertedInstruments);
+        if (defaultSpreadBps.signum() < 0 || slippageBps.signum() < 0 || conversionBps.signum() < 0) {
+            throw new IllegalArgumentException("costs cannot be negative");
+        }
     }
 
     public static CostModel of(String spreadBps, String slippageBps) {
-        return new CostModel(new BigDecimal(spreadBps), Map.of(), new BigDecimal(slippageBps));
+        return new CostModel(new BigDecimal(spreadBps), Map.of(), new BigDecimal(slippageBps), BigDecimal.ZERO, Set.of());
     }
 
     public static CostModel none() {
@@ -26,6 +36,7 @@ public record CostModel(BigDecimal defaultSpreadBps, Map<Isin, BigDecimal> sprea
     @Override
     public BigDecimal adverseFraction(Isin isin) {
         BigDecimal spread = spreadBpsByInstrument.getOrDefault(isin, defaultSpreadBps);
-        return spread.divide(BigDecimal.valueOf(2)).add(slippageBps).divide(BigDecimal.valueOf(10_000));
+        BigDecimal conversion = convertedInstruments.contains(isin) ? conversionBps : BigDecimal.ZERO;
+        return spread.divide(BigDecimal.valueOf(2)).add(slippageBps).add(conversion).divide(BigDecimal.valueOf(10_000));
     }
 }

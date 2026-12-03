@@ -41,3 +41,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0035](0035-moneda-base-configurable.md) | Moneda base configurable (la de la cuenta del bróker); precios convertidos al leer |
 | [0036](0036-dias-con-varias-bolsas.md) | Agentes con varias bolsas: un día sin barra de algún instrumento no se opera |
 | [0037](0037-dividendos.md) | Dividendos: identificar el evento y devengar por agente como estimación hasta verificar eToro |
+| [0038](0038-costes-de-ejecucion.md) | Costes de ejecución: un modelo configurable (spread, deslizamiento, conversión), anclado a lo medido en eToro |

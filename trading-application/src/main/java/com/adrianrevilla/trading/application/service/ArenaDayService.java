@@ -43,6 +43,8 @@ public class ArenaDayService implements RunArenaDay {
     private final ArenaReportPublisher reports;
     private final LocalDate startDate;
 
+    private final CostModel costs;
+
     public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, BigDecimal capital,
             ArenaJournal journal, Alerter alerter, ArenaReportPublisher reports) {
         this(bars, universe, benchmark, capital, journal, alerter, reports, null);
@@ -51,6 +53,13 @@ public class ArenaDayService implements RunArenaDay {
     /** @param startDate first day the agents trade; earlier data is only history for indicators. Null = all days. */
     public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, BigDecimal capital,
             ArenaJournal journal, Alerter alerter, ArenaReportPublisher reports, LocalDate startDate) {
+        this(bars, universe, benchmark, capital, journal, alerter, reports, startDate, CostModel.of("10", "5"));
+    }
+
+    /** @param costs what crossing the market costs (ADR-0038) */
+    public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, BigDecimal capital,
+            ArenaJournal journal, Alerter alerter, ArenaReportPublisher reports, LocalDate startDate, CostModel costs) {
+        this.costs = costs;
         this.startDate = startDate;
         this.bars = bars;
         this.universe = universe;
@@ -107,7 +116,7 @@ public class ArenaDayService implements RunArenaDay {
     }
 
     private Arena build(Map<Isin, List<Bar>> data) {
-        var arena = new Arena(data, CostModel.of("5", "2"), alerter);
+        var arena = new Arena(data, costs, alerter);
         RiskConfig risk = RiskConfig.defaults(Set.copyOf(universe));
         int topN = Math.max(1, Math.min(3, universe.size()));
         arena.addAgent("benchmark", Agent.Kind.BENCHMARK, new BuyAndHold("benchmark", benchmark), capital, risk);
