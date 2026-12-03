@@ -27,9 +27,10 @@ class CatalogConfigTest {
         assertThat(new HashSet<>(all.stream().map(Instrument::type).toList()))
                 .containsExactlyInAnyOrder(AssetType.ETF, AssetType.STOCK);
         assertThat(all).extracting(Instrument::currency).contains("EUR", "USD");
-        // the three ETFs verified in the eToro demo keep their ids; the rest is unverified and has none
-        assertThat(all.stream().filter(i -> i.brokerId() != null).map(i -> i.isin().value()).toList())
-                .containsExactlyInAnyOrder("IE00B4L5Y983", "IE00B5BMR087", "IE00BKM4GZ66");
+        // eToro ids checked on the demo on 2026-12-03 (21 of 25); EUNK, SXRV, QDVG and QDVF do not exist on eToro
+        var withId = all.stream().filter(i -> i.brokerId() != null).map(i -> i.isin().value()).toList();
+        assertThat(withId).hasSize(21).contains("IE00B4L5Y983", "IE00B5BMR087", "IE00BKM4GZ66", "US0378331005", "NL0010273215");
+        assertThat(withId).doesNotContain("IE00B4K48X80", "IE00B53SZB19", "IE00B43HR379", "IE00B42NKQ00");
     }
 
     @Test

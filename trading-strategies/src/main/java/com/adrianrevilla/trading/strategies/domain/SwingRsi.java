@@ -63,7 +63,7 @@ public final class SwingRsi implements Strategy {
             boolean exit = rsi.getAsDouble() > exitRsi
                     || held >= maxHoldDays
                     || Indicators.close(bars.get(bars.size() - 1)) < sma.getAsDouble();
-            if (!exit) {
+            if (!exit && target.size() < maxPositions) {
                 target.put(isin, slot);
             }
         }

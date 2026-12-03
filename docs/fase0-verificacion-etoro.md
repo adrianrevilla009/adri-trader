@@ -65,3 +65,37 @@ Prueba repetible contra la demo (tope 10, solo modo DEMO, se omite si no se pide
 | Estados vistos | 1 y 3 (compra y cierre), 12 y 7 (orden pendiente y cancelada). El resto sigue solo en la documentación |
 | Fila 10 (universo) | La clave demo no puede usar `/api/v2/market-data/instruments/search` (403), pero `GET /api/v1/market-data/instruments?instrumentIds=` funciona. Los nombres coinciden: 15348 «iShares Core MSCI World UCITS ETF USD (Acc)» (EUNL.DE), 3275 «iShares Core S&P 500 UCITS ETF» (SXR8.DE), 2914 «iShares Core MSCI EM IMI UCITS ETF» (IS3N.DE). **eToro no devuelve el ISIN**, así que la correspondencia ISIN–id se apoya en símbolo y nombre |
 | EUNK.DE (IE00B4K48X80) | `GET /api/v1/market-data/search?internalSymbolFull=EUNK.DE` devuelve 0 resultados: **no hay instrumento en eToro con ese símbolo**. Para operar en eToro el universo se queda en 3 ETF; EUNK solo sirve para el histórico |
+
+### Verificación en casa (2026-12-03, solo demo, con Xetra cerrada y Wall Street abierta)
+
+Todo con la clave demo, importes de 10 USD como máximo (una prueba de 100 USD solo consultó costes, sin orden). El saldo demo bajó de
+100000,01 a 99994,01 USD: son las comisiones de las compras y ventas de prueba (ver costes).
+
+| Qué | Resultado |
+| --- | --- |
+| `EToroDemoLiveTest` (compra y cierre de EUNL.DE) | **Falló a las 20:20 (Berlín): no se ejecutó en 20 s.** Con Xetra cerrada la orden de mercado queda pendiente (`statusID` 11 en `ordersForOpen`). Se canceló con `DELETE /api/v2/trading/execution/demo/orders/{id}` y desapareció de la cartera. **La prueba solo es válida con el mercado del ETF abierto** (09:00–17:30 Berlín) |
+| Estado de una orden de cierre (punto 1) | **Resuelto.** `GET /api/v1/trading/info/demo/close-orders/{orderId}` → `statusID` 3 (ejecutada), `proceeds`, `positions[]` con `rate`, `units` y `amount`. `orders:lookup` sigue dando 404 «Order category … not found» para ids de cierre. `EToroBroker` ya usa esa ruta (se verificó con una acción de EE. UU., porque Xetra estaba cerrada); falta repetirlo con un ETF de Xetra con el mercado abierto |
+| `referenceId` (punto 2) | La respuesta de creación trae `token`, `orderId` y `referenceId`, y **`referenceId` es exactamente el `x-request-id` que enviamos** (que ya es el id interno de la orden). Consultar por él (`orders:lookup?referenceId=`) da 404 «No external operation was found for referenceId», incluso con una orden recién ejecutada: **no sirve (de momento) para enlazar una respuesta perdida**. Para eso hay que comparar con la cartera y las órdenes pendientes |
+| Orden límite (punto 3) | Cuerpo aceptado: el de mercado con `orderType` `LimitIOC` (no distingue mayúsculas) y `limitRate`. Con el mercado cerrado se rechaza: estado 4 `Rejected`, `errorCode` 2039 «Limit (IOC) orders are not allowed while the market is closed». **Con el mercado abierto el límite NO se respeta:** compra de AAPL con `limitRate` 100 (precio 346) se ejecutó a 346,06. Conclusión: **no activar las órdenes límite**; el código sigue rechazándolas antes de enviar |
+| Órdenes rechazadas en la cartera | Las órdenes rechazadas (2039) siguen apareciendo en `ordersForOpen` con `statusID` 1 aunque `orders:lookup` dice `Rejected` (dos de ellas seguían ahí unos minutos después; una cancelación respondió 200 y no las quitó). El bot no debe fiarse de `ordersForOpen` para contar órdenes abiertas sin cruzarlas con `orders:lookup` |
+| Tipo de liquidación | En una orden rechazada de EUNL.DE, `orders:lookup` informó `settlementType` `CFD` aunque se pidió `real`. No se sabe si es un efecto de rechazo con el mercado cerrado; las ejecuciones de AAPL informaron `REAL`. Sin resolver |
+
+**Costes medidos** (`POST /api/v2/trading/info/demo/costs`, `amount` en USD; comisión por lado, mismo valor en compra y venta salvo que se diga):
+
+| Instrumento | Importe | `transactionFee` | `marketSpread` | `markup` |
+| --- | --- | --- | --- | --- |
+| EUNL.DE (ETF) | 100 / 1000 | 0 | 0,02 / 0,16 USD (≈ 2 y 1,6 pb) | 0 |
+| SXR8.DE (ETF) | 100 / 1000 | **1 USD** | 0,02 / 0,2 USD | 0 |
+| AAPL (acción) | 10 / 100 / 1000 / 5000 | **1 USD** | 0 / 0 / 0,09 / 0,43 USD (≈ 0,9 pb) | 0 |
+
+- **Comisión fija de 1 USD por operación** en SXR8.DE y en las acciones (EUNL.DE no la tiene). Se vio también en las ejecuciones reales de la demo: compra de 10 USD de AAPL con `totalCosts` 1 y `frozenAmount` 11; cierre con `proceeds` 9 (10 invertidos). Ida y vuelta: 2 USD. Con 10–100 USD por posición es entre el 2 % y el 20 % del importe: **domina sobre el *spread***. La ADR-0038 decía «0 de comisión en acciones y ETF»: eso es falso para estos instrumentos (ver [ADR-0040](adr/0040-comision-fija-por-operacion.md)).
+- El *spread* medido hoy (0,9–2 pb) es mucho menor que los 10 pb de la ADR-0038 (una sola consulta del 2026-11-24: 0,1 USD por 100). Con Xetra cerrada el dato de los ETF puede ser el último cotizado: repetir con el mercado abierto.
+- Comisión de conversión de moneda: **no comprobada**. La estimación da `markup` 0, pero las ejecuciones se hicieron en USD; falta una operación real en un instrumento en EUR con la cuenta en USD y mirar `fees` del `openingData`.
+
+**Ids de eToro** (búsqueda `GET /api/v1/market-data/search?internalSymbolFull=` con comprobación de nombre y bolsa; eToro no devuelve ISIN): 18 ids nuevos en `recommended.csv` (21 de 25 con id). **No existen en eToro** EUNK.DE, SXRV.DE, QDVG.DE ni QDVF.DE (se recorrieron los 13 448 instrumentos y no hay ETF con ese símbolo ni con ese nombre; solo hay iShares NASDAQ 100 EUR Hedged (NQSE.DE), que es otro ISIN, y no se ha sustituido). SAP.DE y SIE.DE cotizan en eToro en FRA (Fráncfort), no en Xetra; ASML se toma de Euronext Ámsterdam (`ASML.NV`, id 4509), no de la cotización de Nasdaq (id 4244, en USD). Los ISIN siguen sin verificar.
+
+**Tipos del BCE:** la ingesta real (`yahoo`, `TRADING_CURRENCY_BASE=USD`) descargó 4590 días de USD y de DKK (9180 filas en `ecb_rate`, última 2026-12-03). El formato del CSV actual funciona; no hubo que tocar `EcbFxSource`.
+
+**Dividendos:** Yahoo identificó 82 eventos (`dividend_event`). Para compararlos con lo que muestra eToro hace falta una posición que haya cobrado un dividendo: no hay ninguna en la demo, así que sigue **no comprobado**.
+
+**Telegram y mando por chat:** no probado. El sistema impidió provocar una alerta reiniciando el bot con un token de API temporal, y no se envió nada a Telegram por otra vía. Ver el README, sección pendiente.
