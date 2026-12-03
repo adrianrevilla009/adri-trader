@@ -37,7 +37,7 @@ make ui-install && make ui  # pantalla de agentes (necesita TRADING_API_TOKEN en
 
 Grafana en http://127.0.0.1:3000 (usuario `admin`, contraseña `GRAFANA_PASSWORD` de `.env`). Es lo único publicado en el equipo. Detalle, métricas, alertas y qué no está verificado: [docs/observability.md](docs/observability.md).
 
-Los datos de mercado **no se guardan en git**: viven en PostgreSQL. El universo de desarrollo (`config/dev-universe.env`) tiene ISIN **sin verificar** contra eToro; `config/universe.yml` queda vacío hasta verificarlos.
+Los datos de mercado **no se guardan en git**: viven en PostgreSQL. El universo es un **catálogo de instrumentos en la base de datos** ([ADR-0034](docs/adr/0034-universo-multiactivo-configurable.md)): acciones y ETFs de cualquier mercado, que se gestiona por la API (`/api/catalog`). Al arrancar se siembra con el universo recomendado (`trading-app/src/main/resources/catalog/recommended.csv`) y con las variables antiguas `TRADING_INGESTION_*` y `TRADING_ETORO_INSTRUMENTS` (`config/dev-universe.env`); solo añade lo que falta y no pisa lo que se haya cambiado. Los ISIN y tickers son **sin verificar** contra eToro: un instrumento sin id de eToro sirve para datos y backtests, pero ningún agente puede operarlo hasta que se le ponga ese id.
 
 Perfiles: `dev` (por defecto), `paper`, `live` (`SPRING_PROFILES_ACTIVE`). Secretos solo por variables de entorno.
 
@@ -84,6 +84,7 @@ Maven multimódulo con arquitectura **hexagonal** ([ADR-0025](docs/adr/0025-arqu
 | Telegram | `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` | Alertas, y comandos `/kill` y `/status` solo desde el chat configurado. Sin token, las alertas van al log |
 | Ciclo diario en la demo de eToro (`AgentsDayService`, caso de uso `RunAgentsDay`, ADR-0028) | `trading.live.enabled=true` (apagado por defecto); 19:15 Berlín, lunes a viernes | Ejecuta todos los agentes activos de la base de datos en la misma cuenta demo; si uno falla, los demás siguen. Por agente y día: sincroniza y reconcilia, lee datos, decide, el `RiskManager` juzga, envía, registra. El día se reclama de forma atómica (`trading_day`): repetirlo o lanzarlo en paralelo no duplica órdenes, y un día que quedó a medias no se reintenta solo. Solo modo DEMO y con tope por orden. Probado de extremo a extremo con la demo para un agente; varios a la vez, solo con simuladores |
 | API de agentes | `TRADING_API_TOKEN` (16+ caracteres); puerto 8100 en 127.0.0.1 | Crear, cambiar, parar, reanudar y escalar agentes, catálogo de estrategias, límites y modo. PROD responde 409 salvo con la función activada y MFA |
+| Catálogo de instrumentos | Siempre (`trading.catalog.seed-recommended`, por defecto `true`) | Acciones y ETFs de cualquier mercado en la base de datos, con auditoría. Alimenta la ingesta (todo lo activo con ticker de Yahoo), la arena, el id de eToro del bróker y el universo permitido de los agentes. Rutas `GET/POST /api/catalog`, `GET/PUT /api/catalog/{isin}` y `/audit` |
 | Watchdog | siempre (cada 30 min) | Vigila lo que no genera eventos: datos obsoletos (más de 5 días), día de trading atascado o fallido, órdenes de resultado desconocido más de un día, kill switch activo más de un día, incidencias de datos. Avisa una vez al aparecer y otra al resolverse (sin spam) |
 | Página de estado | `trading.monitoring.port` (8098; negativo la desactiva) | Solo lectura. Fuera de Docker, solo en 127.0.0.1; en Compose escucha en la red privada (puerto no publicado). `/status` (JSON, sin importes) y `/metrics` (Prometheus: estado operativo y flujo de dinero por agente) |
 | Backtest por consola | `BacktestMain` | Con CSV por ISIN aplica los criterios de la fase 2 y escribe `summary.md` |
@@ -114,13 +115,15 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 **Universo y estrategias**
 
 - [x] Decidido: universo multiactivo y configurable, acciones y ETFs de cualquier mercado ([ADR-0034](docs/adr/0034-universo-multiactivo-configurable.md)).
-- [ ] Catálogo de instrumentos en la base de datos, gestionado por la API y la pantalla (tipo, divisa, bolsa, sector, ticker de Yahoo, id de eToro), con el universo recomendado como semilla.
+- [x] Catálogo de instrumentos en la base de datos, gestionado por la API, con el universo recomendado como semilla (ADR-0034).
+- [ ] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar) y selector de universo del formulario de agentes con el catálogo.
+- [ ] Barras de instrumentos de varias bolsas: el calendario de la validación y el cálculo de «un día cierra en todos» siguen siendo los de Xetra; la ingesta y la arena asumen una sola bolsa por ejecución.
 - [ ] Calendario de EE. UU. y validación de datos por la bolsa de cada instrumento; ciclo diario después del cierre de EE. UU.
 - [ ] Dividendos en efectivo de las acciones en el libro.
 - [ ] Tipos de cambio del BCE y conversión a EUR en el libro, el riesgo, las métricas y el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
 - [ ] Estrategias pensadas para activos volátiles y parámetros configurables por agente; repetir el backtest de la fase 2 sin abrir el holdout. Ninguna de las actuales bate al benchmark.
 - [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
-- [ ] Rellenar `config/universe.yml` con los instrumentos elegidos y su id de eToro (eToro no devuelve el ISIN: se enlaza por símbolo).
+- [ ] Comprobar en la demo el id de eToro de los instrumentos recomendados y rellenarlo desde el catálogo (hoy solo 3 ETFs lo tienen); `config/universe.yml` queda obsoleto.
 
 **Ejecución en eToro**
 
