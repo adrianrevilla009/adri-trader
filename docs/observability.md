@@ -125,7 +125,7 @@ por defecto: `enable_vm = true` para crearla; cuesta dinero mientras exista):
 - Cuenta de almacenamiento para **copias fuera de la máquina**: sin claves de cuenta (solo Entra ID), TLS 1.2, red denegada
   salvo tu IP y la de la VM, versionado y papelera de 30 días, redundancia geográfica, borrado automático a 90 días. Una
   copia en el mismo disco que la base de datos no protege de perder el disco.
-- `cloud-init`: Docker, el repositorio en `/opt/adri-trader`, fail2ban, actualizaciones de seguridad automáticas y un
+- `cloud-init`: Docker, el repositorio en `/opt/trading-friend`, fail2ban, actualizaciones de seguridad automáticas y un
   temporizador de systemd que sube las copias cada noche a las 04:00 UTC (`ops/offsite/ship-backups.sh`).
 
 ```bash
@@ -135,7 +135,7 @@ export TF_VAR_db_admin_password=...  && terraform apply
 ssh deploy@$(terraform output -raw vm_public_ip)
 
 # en la VM
-cd /opt/adri-trader && make init          # genera .env; añade TELEGRAM_* y, más adelante, las claves de eToro
+cd /opt/trading-friend && make init          # genera .env; añade TELEGRAM_* y, más adelante, las claves de eToro
 scripts/deploy.sh 0.1.0                   # descarga, VERIFICA LA FIRMA y arranca por digest
 ssh -L 3000:127.0.0.1:3000 deploy@<ip>    # desde tu equipo, para ver Grafana
 ```

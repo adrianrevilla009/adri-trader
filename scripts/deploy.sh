@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VERSION="${1:?usage: scripts/deploy.sh <version, e.g. 0.1.0>}"
-REPO="${GITHUB_REPOSITORY:-adrianrevilla009/adri-trader}"
+REPO="${GITHUB_REPOSITORY:-adrianrevilla009/trading-friend}"
 IMAGE="ghcr.io/${REPO}"
 # pinned by digest: the verifier itself must not be a moving target
 COSIGN=ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d
