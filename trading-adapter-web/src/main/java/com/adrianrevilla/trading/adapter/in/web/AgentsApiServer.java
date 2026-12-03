@@ -5,6 +5,7 @@ import com.adrianrevilla.trading.application.port.in.ManageInstruments;
 import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.QueryAgents;
 import com.adrianrevilla.trading.application.port.in.QueryInstruments;
+import com.adrianrevilla.trading.application.port.in.QueryTaxReport;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.StreamWriteFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -52,6 +53,7 @@ import java.util.regex.Pattern;
  * POST /api/agents/{id}/resume     send orders again from the next cycle
  * POST /api/agents/{id}/escalate   confirm the next escalation step (409 if none is left or it is not due yet)
  * GET  /api/agents/{id}/audit      who changed what
+ * GET  /api/agents/{id}/tax/{year} sales of the year in euros (FIFO, two-month rule); 409 if an ECB rate is missing; 404 when not enabled
  * </pre>
  *
  * Errors are {@code {"error": "message"}}: 400 invalid input, 401 no token, 404 unknown agent, instrument or route, 405 wrong
@@ -98,6 +100,7 @@ public final class AgentsApiServer {
     private final ManageMode mode;
     private final ManageInstruments catalogCommands;
     private final QueryInstruments catalogQueries;
+    private volatile QueryTaxReport taxReport;
     private final byte[] token;
     private final String allowedOrigin;
 
@@ -145,6 +148,12 @@ public final class AgentsApiServer {
         server.createContext("/api", this::handle);
     }
 
+    /** Enables {@code GET /api/agents/{id}/tax/{year}}; without it that route answers 404. */
+    public AgentsApiServer withTaxReport(QueryTaxReport taxReport) {
+        this.taxReport = taxReport;
+        return this;
+    }
+
     public void start() {
         server.start();
     }
@@ -178,6 +187,8 @@ public final class AgentsApiServer {
             reply(ex, e.status(), Map.of("error", e.getMessage()));
         } catch (ManageAgents.AgentNotFoundException | ManageInstruments.InstrumentNotFoundException e) {
             reply(ex, 404, Map.of("error", e.getMessage()));
+        } catch (QueryTaxReport.ReportUnavailableException e) {
+            reply(ex, 409, Map.of("error", e.getMessage()));
         } catch (ManageMode.ConfirmationRejectedException e) {
             reply(ex, 403, Map.of("error", e.getMessage()));
         } catch (ManageMode.SwitchLockedException e) {
@@ -250,6 +261,15 @@ public final class AgentsApiServer {
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("escalate")) {
             allow(method, "POST");
             reply(ex, 200, commands.escalate(p[3], actor(ex)));
+        } else if (p.length == 6 && p[2].equals("agents") && p[4].equals("tax") && taxReport != null) {
+            allow(method, "GET");
+            int year;
+            try {
+                year = Integer.parseInt(p[5]);
+            } catch (NumberFormatException e) {
+                throw new ApiError(400, "year must be a number");
+            }
+            reply(ex, 200, taxReport.report(p[3], year));
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("audit")) {
             allow(method, "GET");
             reply(ex, 200, queries.audit(p[3]));

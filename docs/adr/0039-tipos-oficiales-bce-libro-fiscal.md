@@ -33,4 +33,4 @@ fijados. El BCE publica cada día hábil TARGET (sobre las 16:00 de Fráncfort) 
 ## Consecuencias
 
 - Cambiar a otra fuente o criterio de fecha es una ADR nueva; las tablas y `OfficialRates` se reutilizan.
-- `JdbcTaxTradeSource` recibe la moneda de la cuenta; el libro fiscal aún no está conectado a una salida (informe/export).
+- `JdbcTaxTradeSource` recibe la moneda de la cuenta. La salida es `GET /api/agents/{id}/tax/{año}` (JSON); si falta un tipo responde 409 con el motivo.
