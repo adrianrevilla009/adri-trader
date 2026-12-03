@@ -33,8 +33,8 @@ class ConfigurationPropertiesTest {
         assertThatThrownBy(() -> bind("trading.ingestion", IngestionProperties.class,
                 java.util.Map.of("trading.ingestion.source", "ftp")))
                 .hasRootCauseMessage("trading.ingestion.source must be csv or yahoo, was ftp");
-        assertThatThrownBy(() -> new IngestionProperties(true, "yahoo", "", "u", List.of(), 2010, false, List.of()))
-                .hasMessageContaining("isins is required");
+        // the universe comes from the catalogue (ADR-0034): no ISINs in the environment is fine
+        assertThat(new IngestionProperties(true, "yahoo", "", "u", List.of(), 2010, false, List.of()).isins()).isEmpty();
         assertThatThrownBy(() -> new IngestionProperties(true, "csv", "", "u", List.of(), 2010, false, List.of("X")))
                 .hasMessageContaining("csv-dir is required");
         assertThatThrownBy(() -> new IngestionProperties(false, "csv", "", "u", List.of(), 1990, false, List.of()))

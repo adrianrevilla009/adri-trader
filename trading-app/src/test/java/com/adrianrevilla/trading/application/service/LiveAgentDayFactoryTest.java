@@ -80,7 +80,7 @@ class LiveAgentDayFactoryTest {
                 new Reconciler(new BigDecimal("0.000001")));
         factory = new LiveAgentDayFactory(new StrategyCatalog(BuiltinStrategies.all()), bars, execution, orders, sim,
                 kill, new JdbcTradingDayLog(ds), new JdbcArenaJournal(ds), (l, m) -> alerts.add(l + ":" + m),
-                universe -> RiskConfig.defaults(universe), Set.of(A, B), "XETRA");
+                universe -> RiskConfig.defaults(universe), () -> Set.of(A, B));
     }
 
     private static AgentConfig agent(String id, String strategy, List<Isin> universe, String capital) {

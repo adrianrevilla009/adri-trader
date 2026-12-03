@@ -37,17 +37,18 @@ public class LiveAgentDayFactory implements AgentsDayService.DayFactory {
     private final ArenaJournal journal;
     private final Alerter alerter;
     private final Function<Set<Isin>, RiskConfig> riskFor;
-    private final Set<Isin> tradable;
-    private final String exchange;
+    private final java.util.function.Supplier<Set<Isin>> tradable;
 
     /**
      * @param account the shared broker (the whole account); each agent gets its own budget view of it
      * @param riskFor risk limits for a given universe (the minimum order of the broker is applied there)
-     * @param tradable instruments the broker can really trade; an agent using another one cannot be built
+     * @param tradable read for every agent: the instruments the broker can really trade now (the catalogue, ADR-0034);
+     *     an agent using another one cannot be built
      */
     public LiveAgentDayFactory(StrategyCatalog catalog, BarRepository bars, ExecutionService execution,
             OrderRepository orders, Broker account, KillSwitch killSwitch, TradingDayLog dayLog, ArenaJournal journal,
-            Alerter alerter, Function<Set<Isin>, RiskConfig> riskFor, Set<Isin> tradable, String exchange) {
+            Alerter alerter, Function<Set<Isin>, RiskConfig> riskFor,
+            java.util.function.Supplier<Set<Isin>> tradable) {
         this.catalog = catalog;
         this.bars = bars;
         this.execution = execution;
@@ -58,23 +59,23 @@ public class LiveAgentDayFactory implements AgentsDayService.DayFactory {
         this.journal = journal;
         this.alerter = alerter;
         this.riskFor = riskFor;
-        this.tradable = Set.copyOf(tradable);
-        this.exchange = exchange;
+        this.tradable = java.util.Objects.requireNonNull(tradable, "tradable");
     }
 
     @Override
     public RunTradingDay create(AgentConfig agent) {
+        Set<Isin> now = tradable.get();
         for (Isin isin : agent.universe()) {
-            if (!tradable.contains(isin)) {
+            if (!now.contains(isin)) {
                 throw new IllegalArgumentException("agent " + agent.id() + " uses " + isin.value()
-                        + " which the broker cannot trade (no id in trading.etoro.instruments)");
+                        + " which the broker cannot trade (inactive in the catalogue or without an eToro id)");
             }
         }
         Strategy strategy = catalog.create(agent.id(), agent.strategyId(), agent.universe(), agent.params());
         Broker budget = new AgentBudgetBroker(account, agent.capital(), () -> orders.committedAmount(agent.id()));
         RiskManager risk = RiskManager.standard(riskFor.apply(Set.copyOf(agent.universe())), killSwitch);
         List<Isin> universe = agent.universe();
-        return new TradingDayService(agent.id(), strategy, universe, exchange, bars, execution, orders, budget,
+        return new TradingDayService(agent.id(), strategy, universe, bars, execution, orders, budget,
                 killSwitch, risk, dayLog, journal, alerter, false, RealTradingGate.closed());
     }
 }

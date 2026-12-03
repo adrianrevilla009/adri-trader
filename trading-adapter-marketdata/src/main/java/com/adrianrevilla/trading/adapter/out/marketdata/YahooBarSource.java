@@ -30,15 +30,26 @@ public class YahooBarSource implements BarSource {
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper json = new ObjectMapper();
     private final String baseUrl;
-    private final Map<Isin, String> tickers;
+    private final java.util.function.Function<Isin, java.util.Optional<String>> tickers;
     private final int fromYear;
     private final LocalDate today;
 
     public YahooBarSource(String baseUrl, Map<Isin, String> tickers, int fromYear, LocalDate today) {
+        this(baseUrl, fixed(tickers), fromYear, today);
+    }
+
+    /** @param tickers read on every fetch: the Yahoo symbol of an ISIN (the catalogue can change, ADR-0034) */
+    public YahooBarSource(String baseUrl, java.util.function.Function<Isin, java.util.Optional<String>> tickers,
+            int fromYear, LocalDate today) {
         this.baseUrl = baseUrl;
-        this.tickers = Map.copyOf(tickers);
+        this.tickers = java.util.Objects.requireNonNull(tickers, "tickers");
         this.fromYear = fromYear;
         this.today = today;
+    }
+
+    private static java.util.function.Function<Isin, java.util.Optional<String>> fixed(Map<Isin, String> tickers) {
+        Map<Isin, String> copy = Map.copyOf(tickers);
+        return isin -> java.util.Optional.ofNullable(copy.get(isin));
     }
 
     @Override
@@ -48,7 +59,7 @@ public class YahooBarSource implements BarSource {
 
     @Override
     public List<Bar> fetch(Isin isin) throws IOException {
-        String ticker = tickers.get(isin);
+        String ticker = tickers.apply(isin).filter(t -> !t.isBlank()).orElse(null);
         if (ticker == null) {
             throw new IOException("No Yahoo ticker configured for " + isin.value());
         }

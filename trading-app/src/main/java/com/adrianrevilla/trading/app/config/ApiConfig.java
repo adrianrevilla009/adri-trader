@@ -3,11 +3,14 @@ package com.adrianrevilla.trading.app.config;
 import com.adrianrevilla.trading.adapter.in.web.AgentsApiServer;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcModeAuditLog;
 import com.adrianrevilla.trading.application.port.in.ManageAgents;
+import com.adrianrevilla.trading.application.port.in.ManageInstruments;
 import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.QueryAgents;
+import com.adrianrevilla.trading.application.port.in.QueryInstruments;
 import com.adrianrevilla.trading.application.port.out.AgentStore;
 import com.adrianrevilla.trading.application.port.out.ModeAuditLog;
 import com.adrianrevilla.trading.application.service.AgentService;
+import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.application.service.ModeService;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
 import com.adrianrevilla.trading.core.domain.CapitalPolicy;
@@ -23,11 +26,11 @@ import org.springframework.context.annotation.DependsOn;
 /** Wiring only (ADR-0025, ADR-0030): the use cases that manage agents and the JSON API that exposes them. */
 @Configuration
 public class ApiConfig {
-    /** Only instruments the broker has an id for can be in an agent universe. */
+    /** Only active catalogue instruments with an eToro id can be in an agent universe (ADR-0034), read on every command. */
     @Bean
-    AgentService agentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, EtoroProperties etoro,
-                         java.time.Clock clock) {
-        return new AgentService(store, catalog, policy, etoro.instrumentIds().keySet(), clock);
+    AgentService agentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy,
+                         InstrumentService instruments, java.time.Clock clock) {
+        return new AgentService(store, catalog, policy, instruments::tradable, clock);
     }
 
     @Bean
@@ -46,11 +49,14 @@ public class ApiConfig {
     @DependsOn("flywayInitializer")
     @Bean(initMethod = "start", destroyMethod = "stop")
     @ConditionalOnExpression("!'${trading.api.token:}'.isEmpty()")
-    AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, ApiProperties api) throws IOException {
+    AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, InstrumentService instruments,
+            ApiProperties api) throws IOException {
         ManageAgents commands = agents;
         QueryAgents queries = agents;
         ManageMode modes = mode;
-        return new AgentsApiServer(commands, queries, modes, api.token(), api.port(), api.allowedOrigin(),
-                api.bindAddress());
+        ManageInstruments catalogCommands = instruments;
+        QueryInstruments catalogQueries = instruments;
+        return new AgentsApiServer(commands, queries, modes, catalogCommands, catalogQueries, api.token(), api.port(),
+                api.allowedOrigin(), api.bindAddress());
     }
 }

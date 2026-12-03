@@ -4,14 +4,17 @@ import com.adrianrevilla.trading.adapter.out.marketdata.CsvDirectoryBarSource;
 import com.adrianrevilla.trading.adapter.out.marketdata.YahooBarSource;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcArenaJournal;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcBarRepository;
+import com.adrianrevilla.trading.adapter.out.persistence.JdbcInstrumentStore;
 import com.adrianrevilla.trading.application.port.in.IngestMarketData;
 import com.adrianrevilla.trading.application.port.in.RunArenaDay;
 import com.adrianrevilla.trading.application.port.out.ArenaJournal;
 import com.adrianrevilla.trading.application.service.ArenaDayService;
 import com.adrianrevilla.trading.application.service.DailyIngestionService;
+import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.arena.adapter.out.report.FileArenaReportPublisher;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
 import com.adrianrevilla.trading.core.domain.CapitalPolicy;
+import com.adrianrevilla.trading.core.domain.Instrument;
 import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.data.application.IngestionService;
 import com.adrianrevilla.trading.data.application.port.out.BarRepository;
@@ -52,21 +55,21 @@ public class DataConfig {
     @Bean
     @ConditionalOnProperty(name = "trading.ingestion.enabled", havingValue = "true")
     ScheduledIngestion scheduledIngestion(IngestionService service, Alerter alerter, IngestionProperties props,
-            java.time.Clock clock) {
+            java.time.Clock clock, JdbcInstrumentStore catalogue, InstrumentService instruments) {
         BarSource source;
         if (props.source().equals("yahoo")) {
-            // entries look like IE00B4L5Y983=EUNL.DE
-            java.util.Map<Isin, String> tickers = new java.util.HashMap<>();
-            props.yahooTickers().stream().filter(e -> !e.isBlank()).forEach(e -> {
-                String[] kv = e.split("=", 2);
-                tickers.put(new Isin(kv[0].trim()), kv[1].trim());
-            });
-            source = new YahooBarSource(props.yahooBaseUrl(), tickers, props.fromYear(),
+            // the Yahoo symbol of each ISIN comes from the catalogue (ADR-0034), read on every fetch
+            source = new YahooBarSource(props.yahooBaseUrl(),
+                    isin -> catalogue.find(isin).map(Instrument::dataTicker), props.fromYear(),
                     java.time.LocalDate.now(clock));
         } else {
             source = new CsvDirectoryBarSource("csv", Path.of(props.csvDir()));
         }
-        IngestMarketData job = new DailyIngestionService(service, source, props.isins().stream().map(Isin::new).toList(), "XETRA", alerter, 2000, clock, 30);
+        // every active catalogue entry with a data ticker, read on every run (instruments is only here to seed first)
+        java.util.Objects.requireNonNull(instruments, "instruments");
+        IngestMarketData job = new DailyIngestionService(service, source,
+                () -> catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker).toList(),
+                alerter, 2000, clock, 30);
         return new ScheduledIngestion(job, props.runOnStartup());
     }
 
@@ -79,9 +82,14 @@ public class DataConfig {
     @Bean
     @ConditionalOnProperty(name = "trading.arena.enabled", havingValue = "true")
     ScheduledArena scheduledArena(BarRepository repository, ArenaJournal journal, Alerter alerter,
-            IngestionProperties ingestion, ArenaProperties props, CapitalPolicy capitalPolicy) {
-        RunArenaDay job = new ArenaDayService(repository, ingestion.isins().stream().map(Isin::new).toList(),
-                new Isin(props.benchmark()), "XETRA", props.capitalOrMinimum(capitalPolicy), journal, alerter,
+            ArenaProperties props, CapitalPolicy capitalPolicy, JdbcInstrumentStore catalogue,
+            InstrumentService instruments) {
+        java.util.Objects.requireNonNull(instruments, "instruments"); // the catalogue is seeded before the arena reads it
+        // the arena plays the active catalogue instruments that have data (ADR-0034)
+        List<Isin> universe = catalogue.findAll().stream().filter(Instrument::active).filter(Instrument::hasDataTicker)
+                .map(Instrument::isin).toList();
+        RunArenaDay job = new ArenaDayService(repository, universe,
+                new Isin(props.benchmark()), props.capitalOrMinimum(capitalPolicy), journal, alerter,
                 new FileArenaReportPublisher(Path.of(props.reportDir())), props.start());
         return new ScheduledArena(job);
     }

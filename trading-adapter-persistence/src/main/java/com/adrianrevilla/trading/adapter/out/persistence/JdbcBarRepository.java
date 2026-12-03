@@ -26,11 +26,21 @@ public class JdbcBarRepository implements BarRepository {
         this.tx = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
     }
 
+    /**
+     * The id of the instrument, created if missing (named by its ISIN until someone names it in the catalogue). The
+     * catalogue holds one listing per ISIN (ADR-0034), so an ISIN already listed on another exchange keeps that row.
+     */
     public long ensureInstrument(Isin isin, String exchange, String currency, String distribution) {
         jdbc.update("""
-                INSERT INTO instrument(isin, exchange, currency, distribution) VALUES (?,?,?,?)
-                ON CONFLICT (isin, exchange) DO NOTHING""", isin.value(), exchange, currency, distribution);
-        return findInstrumentId(isin, exchange).orElseThrow();
+                INSERT INTO instrument(isin, exchange, currency, distribution, name) VALUES (?,?,?,?,?)
+                ON CONFLICT DO NOTHING""", isin.value(), exchange, currency, distribution, isin.value());
+        return findInstrumentId(isin).orElseThrow();
+    }
+
+    @Override
+    public Optional<Long> findInstrumentId(Isin isin) {
+        return jdbc.query("SELECT id FROM instrument WHERE isin = ? ORDER BY id LIMIT 1",
+                (rs, i) -> rs.getLong(1), isin.value()).stream().findFirst();
     }
 
     public Optional<Long> findInstrumentId(Isin isin, String exchange) {

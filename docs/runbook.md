@@ -108,6 +108,26 @@ la ingesta. Usa un día que tenga barra; el día se reclama en la base de datos,
 **Límites conocidos** (no los des por resueltos): la estrategia es `buy-and-hold`, no hay ninguna que supere al benchmark; USD y EUR se
 tratan 1:1; una orden de mercado fuera de horario no está probada; eToro acepta una orden menor de 10 USD y la rechaza después.
 
+## Catálogo de instrumentos (ADR-0034)
+
+El universo es un dato de la base de datos: acciones y ETFs de cualquier mercado. Un agente solo puede usar instrumentos **activos y con
+id de eToro**; la ingesta descarga todo lo activo que tenga ticker de Yahoo; la arena juega los mismos.
+
+```
+GET  /api/catalog               todo el catálogo (cada entrada trae "tradable")
+POST /api/catalog               {"isin","exchange","currency","type":"STOCK|ETF","name","sector","dataTicker","brokerId","active"}
+PUT  /api/catalog/{isin}        name, sector, dataTicker, brokerId, clearBrokerId, active (ISIN, bolsa, divisa y tipo no cambian)
+GET  /api/catalog/{isin}/audit  quién cambió qué
+```
+
+Con `Authorization: Bearer $TRADING_API_TOKEN`. Desactivar o quitar el id de un instrumento que usa un agente responde 409 con los agentes
+afectados: sácalo antes de su universo. No se borra nada: una entrada que ya no sirve se desactiva, así el histórico conserva su sentido.
+
+Al arrancar se siembra el universo recomendado (`catalog/recommended.csv`) y las variables antiguas `TRADING_INGESTION_*` y
+`TRADING_ETORO_INSTRUMENTS`; solo añade lo que falta y rellena huecos vacíos, nunca pisa lo cambiado. `TRADING_CATALOG_SEED_RECOMMENDED=false`
+desactiva la lista recomendada. **El id de eToro del universo recomendado está sin verificar y vacío** (salvo 3 ETFs): hay que buscarlo en
+la demo y ponerlo con `PUT` antes de que un agente pueda operarlo.
+
 ## Agentes desde la pantalla (varios agentes en la cuenta demo)
 
 Decisión: [ADR-0030](adr/0030-agentes-dinamicos-api-ui.md). Los agentes se guardan en la base de datos; se crean, cambian, paran y

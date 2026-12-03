@@ -1,8 +1,10 @@
 package com.adrianrevilla.trading.adapter.in.web;
 
 import com.adrianrevilla.trading.application.port.in.ManageAgents;
+import com.adrianrevilla.trading.application.port.in.ManageInstruments;
 import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.QueryAgents;
+import com.adrianrevilla.trading.application.port.in.QueryInstruments;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.StreamWriteFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -36,7 +38,12 @@ import java.util.regex.Pattern;
  * POST /api/system/prod/challenge   step one to PROD (409 while the feature flag is off, 423 when locked)
  * POST /api/system/prod/confirm     step two: {"challengeId","code","phrase"} (403 for any wrong factor)
  * GET  /api/strategies             catalog with parameter descriptions
- * GET  /api/instruments            ISINs an agent universe may use
+ * GET  /api/instruments            ISINs an agent universe may use (tradable catalogue entries)
+ * GET  /api/catalog                instrument catalogue: stocks and ETFs of any market (ADR-0034)
+ * POST /api/catalog                add an instrument (201)
+ * GET  /api/catalog/{isin}         one instrument
+ * PUT  /api/catalog/{isin}         change name, sector, data ticker, eToro id or active (409 if an agent needs it)
+ * GET  /api/catalog/{isin}/audit   who changed what
  * GET  /api/agents                 list
  * POST /api/agents                 create (201)
  * GET  /api/agents/{id}            one agent
@@ -47,8 +54,8 @@ import java.util.regex.Pattern;
  * GET  /api/agents/{id}/audit      who changed what
  * </pre>
  *
- * Errors are {@code {"error": "message"}}: 400 invalid input, 401 no token, 404 unknown agent or route, 405 wrong
- * method, 403 wrong MFA factor, 409 duplicate id or unavailable mode, 413 body above 64 KiB. 423 PROD confirmations locked after repeated failures.
+ * Errors are {@code {"error": "message"}}: 400 invalid input, 401 no token, 404 unknown agent, instrument or route, 405 wrong
+ * method, 403 wrong MFA factor, 409 duplicate id, instrument in use or unavailable mode, 413 body above 64 KiB. 423 PROD confirmations locked after repeated failures.
  */
 public final class AgentsApiServer {
     private static final int MAX_BODY = 64 * 1024;
@@ -89,6 +96,8 @@ public final class AgentsApiServer {
     private final ManageAgents commands;
     private final QueryAgents queries;
     private final ManageMode mode;
+    private final ManageInstruments catalogCommands;
+    private final QueryInstruments catalogQueries;
     private final byte[] token;
     private final String allowedOrigin;
 
@@ -104,12 +113,25 @@ public final class AgentsApiServer {
      */
     public AgentsApiServer(ManageAgents commands, QueryAgents queries, ManageMode mode, String token, int port,
             String allowedOrigin, String bindAddress) throws IOException {
+        this(commands, queries, mode, null, null, token, port, allowedOrigin, bindAddress);
+    }
+
+    /**
+     * With the instrument catalogue (ADR-0034). Without it (nulls) the catalogue routes answer 404.
+     *
+     * @param bindAddress where to listen; loopback by default
+     */
+    public AgentsApiServer(ManageAgents commands, QueryAgents queries, ManageMode mode,
+            ManageInstruments catalogCommands, QueryInstruments catalogQueries, String token, int port,
+            String allowedOrigin, String bindAddress) throws IOException {
         if (token == null || token.length() < 16) {
             throw new IllegalArgumentException("The API token must have at least 16 characters");
         }
         this.commands = commands;
         this.queries = queries;
         this.mode = mode;
+        this.catalogCommands = catalogCommands;
+        this.catalogQueries = catalogQueries;
         this.token = token.getBytes(StandardCharsets.UTF_8);
         this.allowedOrigin = allowedOrigin == null ? "" : allowedOrigin;
         this.server = HttpServer.create(new InetSocketAddress(InetAddress.getByName(bindAddress), port), 0);
@@ -154,14 +176,15 @@ public final class AgentsApiServer {
             route(ex);
         } catch (ApiError e) {
             reply(ex, e.status(), Map.of("error", e.getMessage()));
-        } catch (ManageAgents.AgentNotFoundException e) {
+        } catch (ManageAgents.AgentNotFoundException | ManageInstruments.InstrumentNotFoundException e) {
             reply(ex, 404, Map.of("error", e.getMessage()));
         } catch (ManageMode.ConfirmationRejectedException e) {
             reply(ex, 403, Map.of("error", e.getMessage()));
         } catch (ManageMode.SwitchLockedException e) {
             reply(ex, 423, Map.of("error", e.getMessage()));
         } catch (ManageAgents.AgentAlreadyExistsException | ManageAgents.EscalationNotDueException
-                 | ManageMode.ModeNotAvailableException e) {
+                 | ManageMode.ModeNotAvailableException | ManageInstruments.InstrumentAlreadyExistsException
+                 | ManageInstruments.InstrumentInUseException e) {
             reply(ex, 409, Map.of("error", e.getMessage()));
         } catch (IllegalArgumentException e) {
             reply(ex, 400, Map.of("error", String.valueOf(e.getMessage())));
@@ -202,6 +225,8 @@ public final class AgentsApiServer {
         } else if (p.length == 3 && p[2].equals("instruments")) {
             allow(method, "GET");
             reply(ex, 200, queries.instruments());
+        } else if (p.length >= 3 && p[2].equals("catalog") && catalogQueries != null) {
+            routeCatalog(ex, method, p);
         } else if (p.length == 3 && p[2].equals("agents")) {
             if (method.equals("GET")) {
                 reply(ex, 200, queries.list());
@@ -228,6 +253,31 @@ public final class AgentsApiServer {
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("audit")) {
             allow(method, "GET");
             reply(ex, 200, queries.audit(p[3]));
+        } else {
+            throw new ApiError(404, "not found");
+        }
+    }
+
+    private void routeCatalog(HttpExchange ex, String method, String[] p) throws IOException {
+        if (p.length == 3) {
+            if (method.equals("GET")) {
+                reply(ex, 200, catalogQueries.catalogue());
+            } else {
+                allow(method, "POST");
+                reply(ex, 201, catalogCommands.add(body(ex, ManageInstruments.AddInstrument.class), actor(ex)));
+            }
+        } else if (p.length == 4) {
+            if (method.equals("PUT")) {
+                reply(ex, 200, catalogCommands.update(p[3], body(ex, ManageInstruments.UpdateInstrument.class),
+                        actor(ex)));
+            } else {
+                allow(method, "GET");
+                reply(ex, 200, catalogQueries.findInstrument(p[3])
+                        .orElseThrow(() -> new ManageInstruments.InstrumentNotFoundException(p[3])));
+            }
+        } else if (p.length == 5 && p[4].equals("audit")) {
+            allow(method, "GET");
+            reply(ex, 200, catalogQueries.instrumentAudit(p[3]));
         } else {
             throw new ApiError(404, "not found");
         }
