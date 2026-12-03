@@ -56,10 +56,24 @@ public class TradingDayService implements RunTradingDay {
     private final Alerter alerter;
     private final boolean real;
     private final RealTradingGate gate;
+    private final java.util.function.BiPredicate<Isin, LocalDate> expectedClosed;
 
     public TradingDayService(String agentId, Strategy strategy, List<Isin> universe, BarRepository bars,
             ExecutionService execution, OrderRepository orders, Broker broker, KillSwitch killSwitch, RiskManager risk,
             TradingDayLog dayLog, ArenaJournal journal, Alerter alerter, boolean real, RealTradingGate gate) {
+        this(agentId, strategy, universe, bars, execution, orders, broker, killSwitch, risk, dayLog, journal, alerter, real,
+                gate, (isin, day) -> false);
+    }
+
+    /**
+     * @param expectedClosed true when the exchange of the instrument is closed that day by its calendar (weekend or
+     *     holiday): a missing bar is then a normal day off (ADR-0036), not a data problem
+     */
+    public TradingDayService(String agentId, Strategy strategy, List<Isin> universe, BarRepository bars,
+            ExecutionService execution, OrderRepository orders, Broker broker, KillSwitch killSwitch, RiskManager risk,
+            TradingDayLog dayLog, ArenaJournal journal, Alerter alerter, boolean real, RealTradingGate gate,
+            java.util.function.BiPredicate<Isin, LocalDate> expectedClosed) {
+        this.expectedClosed = expectedClosed;
         this.agentId = agentId;
         this.strategy = strategy;
         this.universe = List.copyOf(universe);
@@ -99,8 +113,14 @@ public class TradingDayService implements RunTradingDay {
             List<Bar> list = bars.findInstrumentId(isin).map(bars::loadClean).orElse(List.of()).stream()
                     .filter(b -> !b.date().isAfter(day)).toList();
             if (list.isEmpty() || !list.get(list.size() - 1).date().equals(day)) {
-                alerter.alert(Alerter.Level.WARNING, "No data for " + isin.value() + " on " + day + "; agent " + agentId
-                        + " does not trade today");
+                if (expectedClosed.test(isin, day)) {
+                    // a holiday of that exchange is a day off for the agent, not a failure of the data (ADR-0036)
+                    alerter.alert(Alerter.Level.INFO, "Exchange of " + isin.value() + " is closed on " + day + "; agent "
+                            + agentId + " does not trade today");
+                } else {
+                    alerter.alert(Alerter.Level.WARNING, "No data for " + isin.value() + " on " + day + "; agent "
+                            + agentId + " does not trade today");
+                }
                 return Result.of(Outcome.NO_DATA, "missing bar for " + isin.value());
             }
             data.put(isin, list);

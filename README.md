@@ -113,7 +113,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 **Configuración por defecto: lo mínimo**
 
 - [x] Valores por defecto mínimos: sin configurar, el capital de un agente (API, agente sembrado y arena) es el mínimo que aceptan las reglas (`minOrderAmount / maxWeightPerAsset`, hoy 40) y no tiene pasos de escalado. `TRADING_LIVE_CAPITAL` y `TRADING_ARENA_CAPITAL` lo cambian.
-- [ ] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda de la cuenta; revisar que el capital mínimo en EUR lo respeta con el cambio.
+- [x] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda base: con una base distinta de USD el bot avisa al arrancar (no convierte, no tiene tipo en ese momento). En EUR, 10 cubre los 10 USD mientras el euro valga más que el dólar; con divisas más débiles hay que subirlo a mano.
 
 **Universo y estrategias**
 
@@ -122,7 +122,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [x] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra: decidido y documentado en [ADR-0036](docs/adr/0036-dias-con-varias-bolsas.md) (no se arrastran precios).
-- [ ] Que el aviso de «sin datos» distinga un festivo esperado de la bolsa (con su calendario) de un dato que falta de verdad, para no generar ruido.
+- [x] El aviso de «sin datos» del ciclo en vivo distingue un día cerrado de la bolsa según su calendario (aviso INFO) de un dato que falta de verdad (WARNING). Solo es tan fiable como el calendario, que no está contrastado con el oficial.
 - [x] Ciclo diario después del cierre de EE. UU.: ingesta 22:15, ciclo 22:30 y arena 22:45 (Berlín), configurables con `TRADING_INGESTION_CRON`, `TRADING_LIVE_CRON` y `TRADING_ARENA_CRON`. Sin verificar que Yahoo ya publique la barra del día a esa hora.
 - [x] Dividendos: se identifican con Yahoo y se devengan por agente como **estimación** bruta ([ADR-0037](docs/adr/0037-dividendos.md)). Pendiente: confirmar con lo que abona eToro (retención, fecha), moverlos al efectivo/libro fiscal y que el backtest los incluya (hoy usa cierres sin ajustar).
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
