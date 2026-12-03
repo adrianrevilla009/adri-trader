@@ -85,7 +85,9 @@ TRADING_LIVE_ISIN=IE00B4L5Y983    # y su id en TRADING_ETORO_INSTRUMENTS (config
 ```
 
 Corre de lunes a viernes a las 19:15 (Europe/Berlin), después de la ingesta. Cada orden está limitada a 10 y el agente ve como
-máximo 40 de efectivo (`trading.etoro.max-order-amount`, `trading.live.capital`). Con `trading.etoro.mode=REAL` la aplicación no arranca.
+máximo su capital (`trading.etoro.max-order-amount`, `TRADING_LIVE_CAPITAL`). Sin capital configurado, el agente arranca con el
+mínimo que aceptan las reglas: mínimo por orden / peso máximo por activo = 10 / 0,25 = 40. Lo mismo vale para la arena
+(`TRADING_ARENA_CAPITAL`). Con `trading.etoro.mode=REAL` la aplicación no arranca.
 
 **Probarlo ya, sin esperar a las 19:15:** `TRADING_LIVE_RUN_ON_STARTUP_DAY=2026-11-25` ejecuta ese día una vez al arrancar, después de
 la ingesta. Usa un día que tenga barra; el día se reclama en la base de datos, así que no se repite.
