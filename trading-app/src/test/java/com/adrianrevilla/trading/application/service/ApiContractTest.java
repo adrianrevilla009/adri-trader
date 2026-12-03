@@ -3,7 +3,9 @@ package com.adrianrevilla.trading.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.adrianrevilla.trading.adapter.in.web.AgentsApiServer;
+import com.adrianrevilla.trading.core.domain.AssetType;
 import com.adrianrevilla.trading.core.domain.CapitalPolicy;
+import com.adrianrevilla.trading.core.domain.Instrument;
 import com.adrianrevilla.trading.core.domain.Isin;
 import com.adrianrevilla.trading.strategies.domain.BuiltinStrategies;
 import com.adrianrevilla.trading.strategies.domain.StrategyCatalog;
@@ -21,7 +23,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -44,14 +45,19 @@ class ApiContractTest {
 
     @BeforeEach
     void start() throws Exception {
-        var agents = new AgentService(new InMemoryAgentStore(), new StrategyCatalog(BuiltinStrategies.all()),
+        var agentStore = new InMemoryAgentStore();
+        var instruments = new InstrumentService(new InMemoryInstrumentStore(), agentStore);
+        instruments.seed(List.of(new Instrument(new Isin(A), "XETRA", "EUR", AssetType.ETF, "iShares Core MSCI World",
+                "Global", "EUNL.DE", 15348L, true)), "contract");
+        var agents = new AgentService(agentStore, new StrategyCatalog(BuiltinStrategies.all()),
                 new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25"),
                         new com.adrianrevilla.trading.core.domain.ScalingPolicy(new BigDecimal("1000"), new BigDecimal("2"), 30)),
-                Set.of(new Isin(A)));
+                instruments::tradable, Clock.systemUTC());
         var mode = new ModeService((l, m) -> { }, (a, f, t, o, d) -> { },
                 ProdSwitchPolicy.enabled("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Duration.ofMinutes(2), 3,
                         Duration.ofMinutes(15)), Clock.systemUTC());
-        server = new AgentsApiServer(agents, agents, mode, TOKEN, 0, "http://localhost:5173");
+        server = new AgentsApiServer(agents, agents, mode, instruments, instruments, TOKEN, 0, "http://localhost:5173",
+                "127.0.0.1");
         server.start();
     }
 
