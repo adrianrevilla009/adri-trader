@@ -108,7 +108,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 
 **Configuración por defecto: lo mínimo**
 
-- [ ] Que todos los valores por defecto sean los más bajos posibles: capital inicial = capital mínimo (`minOrderAmount / maxWeightPerAsset`, hoy 40), sin pasos de escalado y el paso más pequeño permitido. Hoy `trading.arena.capital` vale 100 y el agente sembrado usa un 40 fijo en `trading.live.capital` en vez de derivarlo del mínimo.
+- [x] Valores por defecto mínimos: sin configurar, el capital de un agente (API, agente sembrado y arena) es el mínimo que aceptan las reglas (`minOrderAmount / maxWeightPerAsset`, hoy 40) y no tiene pasos de escalado. `TRADING_LIVE_CAPITAL` y `TRADING_ARENA_CAPITAL` lo cambian.
 - [ ] El mínimo por orden de eToro es 10 **USD** y `min-order-amount` se compara en la moneda de la cuenta; revisar que el capital mínimo en EUR lo respeta con el cambio.
 
 **Universo y estrategias**
