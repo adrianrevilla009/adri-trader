@@ -16,9 +16,9 @@ class StrategyCatalogTest {
     private final StrategyCatalog catalog = new StrategyCatalog(BuiltinStrategies.all());
 
     @Test
-    void listsTheFiveBuiltinStrategiesInAStableOrder() {
+    void listsTheSixBuiltinStrategiesInAStableOrder() {
         assertThat(catalog.list()).extracting(StrategyDefinition::id)
-                .containsExactly("buy-and-hold", "momentum", "swing", "trend", "vol-target");
+                .containsExactly("breakout", "buy-and-hold", "momentum", "swing", "trend", "vol-target");
     }
 
     @Test

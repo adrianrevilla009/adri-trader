@@ -124,7 +124,8 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Dividendos en efectivo de las acciones en el libro.
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
 - [ ] Tipos oficiales del BCE para el libro fiscal, y la comisión de conversión de eToro en el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
-- [ ] Estrategias pensadas para activos volátiles y parámetros configurables por agente; repetir el backtest de la fase 2 sin abrir el holdout. Ninguna de las actuales bate al benchmark.
+- [x] Estrategia `breakout` (canal de Donchian: compra al romper el máximo de `entryDays` días, vende al romper por debajo del mínimo de `exitDays`, hasta `maxPositions` posiciones), pensada para activos volátiles, configurable por agente y incluida en el backtest. **Sin probar con datos reales**: no hay prueba de que bata al benchmark.
+- [ ] Repetir el backtest de la fase 2 con el universo volátil y `breakout`, sin abrir el holdout (necesita descargar datos: se hace en tu equipo). Ninguna de las cuatro estrategias anteriores bate al benchmark.
 - [ ] Modelo de costes contrastado con el coste estimado de eToro (`/trading/info/costs`) en lugar de los 5 + 2 pb propios.
 - [ ] Comprobar en la demo el id de eToro de los instrumentos recomendados y rellenarlo desde el catálogo (hoy solo 3 ETFs lo tienen); `config/universe.yml` queda obsoleto.
 

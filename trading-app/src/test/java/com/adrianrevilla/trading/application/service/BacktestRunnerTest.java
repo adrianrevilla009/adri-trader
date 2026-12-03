@@ -48,7 +48,7 @@ class BacktestRunnerTest {
         assertThat(outcome.criticalIssues()).isEmpty();
         assertThat(outcome.designEnd()).isBefore(LocalDate.parse("2022-01-01"));
         assertThat(outcome.verdicts()).extracting(BacktestRunner.Verdict::strategy)
-                .containsExactly("trend", "momentum", "vol-target", "swing");
+                .containsExactly("trend", "momentum", "vol-target", "swing", "breakout");
         assertThat(outcome.verdicts()).allSatisfy(v -> assertThat(v.windows()).isGreaterThanOrEqualTo(6));
         String summary = Files.readString(outcome.summary());
         assertThat(summary).contains("Holdout (sin abrir)").contains("Hash del dataset").contains("registro de intentos");
