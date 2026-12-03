@@ -135,6 +135,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Cuerpo de las órdenes límite (hoy se rechazan antes de enviar).
 - [ ] Preflight de elegibilidad también en demo (`/trading/info/demo/eligibility`).
 - [ ] Prueba automatizada de varios agentes en la misma cuenta contra el servidor simulado de eToro.
+- [ ] Idea futura, sin escribir todavía: servidor eToro falso reutilizable, con los mismos endpoints que usa `trading-broker-etoro` (precios, búsqueda, compra, cierre, estado y cancelación, posiciones), con URL base configurable y estado en memoria. Serviría para probar el bot sin la cuenta demo (varios agentes, 404 de `orders:lookup`, rechazos, rellenos parciales, caídas y límites de tasa), en CI y en `make e2e`. Solo reproduce lo ya conocido de la API: no sustituye la verificación real. Necesitaría su ADR.
 
 **Datos**
 
