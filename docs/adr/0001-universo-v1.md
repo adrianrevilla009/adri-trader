@@ -1,6 +1,6 @@
 # 0001. Universo v1: ETFs UCITS de acumulación en euros (Xetra)
 
-- **Estado:** Aceptada
+- **Estado:** Sustituida por [ADR-0034](0034-universo-multiactivo-configurable.md) (universo multiactivo y configurable)
 - **Fecha:** 2026-11-19
 - **Fuente:** [brief.md](../brief.md), «Decisiones cerradas»
 
