@@ -88,3 +88,49 @@ export interface UpdateAgentBody {
   capital?: number;
   steps?: Step[];
 }
+
+/** A catalogue entry (ADR-0034). `brokerId` is null while the eToro id is unchecked; only `tradable` ones can be traded. */
+export interface CatalogInstrument {
+  isin: string;
+  exchange: string;
+  currency: string;
+  type: "ETF" | "STOCK";
+  name: string;
+  sector: string;
+  dataTicker: string;
+  brokerId: number | null;
+  active: boolean;
+  tradable: boolean;
+}
+
+/** One audited change of a catalogue entry. */
+export interface CatalogAuditEntry {
+  isin: string;
+  actor: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+}
+
+/** Body of POST /api/catalog. */
+export interface AddInstrumentBody {
+  isin: string;
+  exchange: string;
+  currency: string;
+  type: "ETF" | "STOCK";
+  name: string;
+  sector: string;
+  dataTicker: string;
+  brokerId?: number;
+  active?: boolean;
+}
+
+/** Body of PUT /api/catalog/{isin}: only what changes. ISIN, exchange, currency and type cannot change. */
+export interface UpdateInstrumentBody {
+  name?: string;
+  sector?: string;
+  dataTicker?: string;
+  brokerId?: number;
+  clearBrokerId?: boolean;
+  active?: boolean;
+}

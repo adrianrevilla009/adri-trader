@@ -5,9 +5,10 @@ import { AgentForm } from "./components/AgentForm";
 import type { FormResult } from "./components/AgentForm";
 import { AgentTable } from "./components/AgentTable";
 import { AuditPanel } from "./components/AuditPanel";
+import { CatalogPanel } from "./components/CatalogPanel";
 import { ProdSwitchDialog } from "./components/ProdSwitchDialog";
 import { TokenGate } from "./components/TokenGate";
-import type { Agent, AuditEntry, Limits, ModeInfo, Strategy } from "./types";
+import type { AddInstrumentBody, Agent, AuditEntry, CatalogAuditEntry, CatalogInstrument, Limits, ModeInfo, Strategy, UpdateInstrumentBody } from "./types";
 
 const TOKEN_KEY = "agents-api-token";
 const API_URL: string = import.meta.env.VITE_API_URL ?? "";
@@ -16,11 +17,12 @@ interface Data {
   mode: ModeInfo;
   strategies: Strategy[];
   instruments: string[];
+  catalog: CatalogInstrument[];
   limits: Limits;
   agents: Agent[];
 }
 
-type View = { kind: "prod" } | { kind: "list" } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] };
+type View = { kind: "prod" } | { kind: "list" } | { kind: "catalog" } | { kind: "instrument-audit"; isin: string; entries: CatalogAuditEntry[] } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] };
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Error desconocido";
@@ -44,14 +46,15 @@ export function App({ api: injected }: { api?: Api } = {}) {
   const load = useCallback(
     async (client: Api) => {
       try {
-        const [mode, strategies, instruments, limits, agents] = await Promise.all([
+        const [mode, strategies, instruments, catalog, limits, agents] = await Promise.all([
           client.system(),
           client.strategies(),
           client.instruments(),
+          client.catalog(),
           client.limits(),
           client.agents(),
         ]);
-        setData({ mode, strategies, instruments, limits, agents });
+        setData({ mode, strategies, instruments, catalog, limits, agents });
         setError(null);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
@@ -72,9 +75,9 @@ export function App({ api: injected }: { api?: Api } = {}) {
   }, [api, load]);
 
   /** Runs one command, then reloads the list; an error is shown and nothing else changes. */
-  async function run(action: (client: Api) => Promise<unknown>, after?: () => void) {
+  async function run(action: (client: Api) => Promise<unknown>, after?: () => void): Promise<boolean> {
     if (api === null) {
-      return;
+      return false;
     }
     setBusy(true);
     try {
@@ -82,8 +85,10 @@ export function App({ api: injected }: { api?: Api } = {}) {
       setError(null);
       after?.();
       await load(api);
+      return true;
     } catch (e) {
       setError(messageOf(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -118,6 +123,17 @@ export function App({ api: injected }: { api?: Api } = {}) {
     }
     try {
       setView({ kind: "audit", id, entries: await api.audit(id) });
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  }
+
+  async function showInstrumentAudit(isin: string) {
+    if (api === null) {
+      return;
+    }
+    try {
+      setView({ kind: "instrument-audit", isin, entries: await api.instrumentAudit(isin) });
     } catch (e) {
       setError(messageOf(e));
     }
@@ -200,9 +216,12 @@ export function App({ api: injected }: { api?: Api } = {}) {
             <section className="card">
               <div className="row between">
                 <h2>Agentes</h2>
-                <button className="primary" onClick={() => setView({ kind: "create" })}>
-                  Crear agente
-                </button>
+                <div className="row">
+                  <button onClick={() => setView({ kind: "catalog" })}>Catálogo</button>
+                  <button className="primary" onClick={() => setView({ kind: "create" })}>
+                    Crear agente
+                  </button>
+                </div>
               </div>
               <AgentTable
                 agents={data.agents}
@@ -215,10 +234,28 @@ export function App({ api: injected }: { api?: Api } = {}) {
               />
             </section>
           )}
+          {view.kind === "catalog" && (
+            <CatalogPanel
+              catalog={data.catalog}
+              busy={busy}
+              onAdd={(body: AddInstrumentBody) => run((client) => client.addInstrument(body))}
+              onUpdate={(isin: string, body: UpdateInstrumentBody) => run((client) => client.updateInstrument(isin, body))}
+              onAudit={(isin) => void showInstrumentAudit(isin)}
+              onClose={() => setView({ kind: "list" })}
+            />
+          )}
+          {view.kind === "instrument-audit" && (
+            <AuditPanel
+              agentId={view.isin}
+              entries={view.entries.map((e) => ({ agentId: e.isin, actor: e.actor, field: e.field, oldValue: e.oldValue, newValue: e.newValue }))}
+              onClose={() => setView({ kind: "catalog" })}
+            />
+          )}
           {view.kind === "create" && (
             <AgentForm
               strategies={data.strategies}
               instruments={data.instruments}
+              catalog={data.catalog}
               limits={data.limits}
               busy={busy}
               onSubmit={(r) => void submit(r)}
@@ -229,6 +266,7 @@ export function App({ api: injected }: { api?: Api } = {}) {
             <AgentForm
               strategies={data.strategies}
               instruments={data.instruments}
+              catalog={data.catalog}
               limits={data.limits}
               initial={view.agent}
               busy={busy}

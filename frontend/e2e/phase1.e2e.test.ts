@@ -65,6 +65,25 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
     expect((await failure(api.stopAgent("ghost"))).status).toBe(404);
   });
 
+  it("manages the instrument catalogue: add, set the eToro id, audit, and protect what an agent uses", async () => {
+    const body = { isin: "US64110L1061", exchange: "NASDAQ", currency: "USD", type: "STOCK" as const, name: "Netflix", sector: "Technology", dataTicker: "NFLX" };
+    const added = await api.addInstrument(body);
+    expect(added).toMatchObject({ isin: body.isin, active: true, brokerId: null, tradable: false });
+    expect((await api.instruments())).not.toContain(body.isin); // no eToro id yet: listed, not tradable
+    expect((await failure(api.addInstrument(body))).status).toBe(409);
+
+    const ready = await api.updateInstrument(body.isin, { brokerId: 1001 });
+    expect(ready).toMatchObject({ brokerId: 1001, tradable: true });
+    expect(await api.instruments()).toContain(body.isin);
+    expect((await api.catalog()).map((i) => i.isin)).toContain(body.isin);
+    expect((await api.instrumentAudit(body.isin)).every((a) => a.actor === "api:e2e-one")).toBe(true);
+
+    const inUse = (await api.agents()).find((a) => a.id === "e2e-trend")!.universe[0]!;
+    expect((await failure(api.updateInstrument(inUse, { active: false }))).status).toBe(409);
+    expect((await api.updateInstrument(body.isin, { active: false })).tradable).toBe(false);
+    expect((await failure(api.updateInstrument("US0000000000", { name: "x" }))).status).toBe(404);
+  });
+
   it("enforces the scaling limits of ADR-0033 and never escalates before the time", async () => {
     const [isin] = await api.instruments();
     const limits = await api.limits();

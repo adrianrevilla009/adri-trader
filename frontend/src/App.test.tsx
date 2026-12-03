@@ -28,6 +28,12 @@ function fakeApi(agents: Agent[] = [trendAgent]): { api: Api; mocks: Record<stri
       { id: "trend", name: "Trend", description: "t", params: [{ name: "window", description: "Días", defaultValue: 200, min: 20, max: 400, integer: true }] },
     ]),
     instruments: vi.fn().mockResolvedValue(["IE00B4L5Y983", "IE00B5BMR087"]),
+    catalog: vi.fn().mockResolvedValue([
+      { isin: "US67066G1040", exchange: "NASDAQ", currency: "USD", type: "STOCK", name: "NVIDIA", sector: "Technology", dataTicker: "NVDA", brokerId: null, active: true, tradable: false },
+    ]),
+    addInstrument: vi.fn().mockResolvedValue({}),
+    updateInstrument: vi.fn().mockResolvedValue({}),
+    instrumentAudit: vi.fn().mockResolvedValue([{ isin: "US67066G1040", actor: "api:ui", field: "created", oldValue: null, newValue: "NVDA" }]),
     limits: vi.fn().mockResolvedValue({
       minimumCapital: 40,
       minOrderAmount: 10,
@@ -214,5 +220,31 @@ describe("App", () => {
     expect(await screen.findByText("DEMO")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Cambiar a PROD…" })).not.toBeInTheDocument();
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
+  it("opens the catalogue, deactivates an instrument and shows the history", async () => {
+    const { api, mocks } = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole("button", { name: "Catálogo" }));
+    expect(screen.getByRole("region", { name: "Catálogo de instrumentos" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Desactivar US67066G1040" }));
+    expect(mocks.updateInstrument).toHaveBeenCalledWith("US67066G1040", { active: false });
+
+    await user.click(screen.getByRole("button", { name: "Historial de US67066G1040" }));
+    expect(await screen.findByRole("region", { name: "Historial de US67066G1040" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.getByRole("region", { name: "Catálogo de instrumentos" })).toBeInTheDocument();
+  });
+
+  it("shows the server's reason when the catalogue refuses a change", async () => {
+    const { api, mocks } = fakeApi();
+    mocks.updateInstrument!.mockRejectedValue(new ApiError(409, "instrument US67066G1040 is in the universe of agent(s) trend-a"));
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole("button", { name: "Catálogo" }));
+    await user.click(screen.getByRole("button", { name: "Desactivar US67066G1040" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("is in the universe of agent(s) trend-a");
   });
 });
