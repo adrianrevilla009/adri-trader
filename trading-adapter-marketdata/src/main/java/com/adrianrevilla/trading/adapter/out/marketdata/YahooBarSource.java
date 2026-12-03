@@ -108,13 +108,13 @@ public class YahooBarSource implements BarSource {
             JsonNode r = result.get(0);
             long gmtOffset = r.path("meta").path("gmtoffset").asLong(0);
             for (JsonNode d : r.path("events").path("dividends")) {
-                double amount = d.path("amount").asDouble(0);
-                if (amount <= 0 || !d.path("date").canConvertToLong()) {
+                BigDecimal amount = d.path("amount").isNumber() ? d.path("amount").decimalValue() : BigDecimal.ZERO;
+                if (amount.signum() <= 0 || !d.path("date").canConvertToLong()) {
                     continue;
                 }
                 LocalDate day = Instant.ofEpochSecond(d.path("date").asLong() + gmtOffset).atZone(ZoneOffset.UTC)
                         .toLocalDate();
-                byDate.put(day, new Dividend(day, BigDecimal.valueOf(amount).setScale(6, java.math.RoundingMode.HALF_UP)));
+                byDate.put(day, new Dividend(day, amount.setScale(6, java.math.RoundingMode.HALF_UP)));
             }
         }
         return List.copyOf(byDate.values());
