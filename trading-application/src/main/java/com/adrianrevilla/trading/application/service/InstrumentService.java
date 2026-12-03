@@ -41,6 +41,7 @@ public class InstrumentService implements ManageInstruments, QueryInstruments {
         if (store.find(isin).isPresent()) {
             throw new InstrumentAlreadyExistsException(isin.value());
         }
+        requireFreeBrokerId(command.brokerId(), isin);
         Instrument added = new Instrument(isin, upper(command.exchange(), "exchange"),
                 upper(command.currency(), "currency"), type(command.type()), command.name(), command.sector(),
                 command.dataTicker(), command.brokerId(), command.active() == null || command.active());
@@ -58,6 +59,7 @@ public class InstrumentService implements ManageInstruments, QueryInstruments {
         }
         Long brokerId = Boolean.TRUE.equals(command.clearBrokerId()) ? null
                 : command.brokerId() != null ? command.brokerId() : old.brokerId();
+        requireFreeBrokerId(brokerId, old.isin());
         Instrument updated = new Instrument(old.isin(), old.exchange(), old.currency(), old.type(),
                 command.name() != null ? command.name() : old.name(),
                 command.sector() != null ? command.sector() : old.sector(),
@@ -87,20 +89,40 @@ public class InstrumentService implements ManageInstruments, QueryInstruments {
         for (Instrument wanted : instruments) {
             Instrument old = store.find(wanted.isin()).orElse(null);
             if (old == null) {
-                store.save(wanted, actor);
+                store.save(brokerIdFree(wanted) ? wanted : new Instrument(wanted.isin(), wanted.exchange(),
+                        wanted.currency(), wanted.type(), wanted.name(), wanted.sector(), wanted.dataTicker(), null,
+                        wanted.active()), actor);
                 changed++;
                 continue;
             }
             Instrument filled = new Instrument(old.isin(), old.exchange(), old.currency(), old.type(), old.name(),
                     old.sector().isEmpty() ? wanted.sector() : old.sector(),
                     old.hasDataTicker() ? old.dataTicker() : wanted.dataTicker(),
-                    old.brokerId() != null ? old.brokerId() : wanted.brokerId(), old.active());
+                    old.brokerId() != null ? old.brokerId() : freeBrokerIdOrNull(wanted.brokerId(), old.isin()),
+                    old.active());
             if (!filled.equals(old)) {
                 store.save(filled, actor);
                 changed++;
             }
         }
         return changed;
+    }
+
+    /** The eToro id is unique in the catalogue: a second instrument with the same one is a conflict (409), not a database error. */
+    private void requireFreeBrokerId(Long brokerId, Isin isin) {
+        if (brokerId != null && store.findAll().stream()
+                .anyMatch(i -> brokerId.equals(i.brokerId()) && !i.isin().equals(isin))) {
+            throw new InstrumentInUseException("the eToro id " + brokerId + " already belongs to another instrument");
+        }
+    }
+
+    private Long freeBrokerIdOrNull(Long brokerId, Isin isin) {
+        return brokerId != null && store.findAll().stream()
+                .anyMatch(i -> brokerId.equals(i.brokerId()) && !i.isin().equals(isin)) ? null : brokerId;
+    }
+
+    private boolean brokerIdFree(Instrument wanted) {
+        return wanted.brokerId() == null || freeBrokerIdOrNull(wanted.brokerId(), wanted.isin()) != null;
     }
 
     // ---- queries ----

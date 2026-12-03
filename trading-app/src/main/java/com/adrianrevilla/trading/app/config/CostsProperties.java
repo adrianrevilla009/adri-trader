@@ -18,14 +18,19 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * own assumption. {@code conversionBps = 0} because the fee of the user's account is not verified (eToro documents 75
  * bp between a EUR and a USD account); set it when it is known.
  *
+ * @param fixedFee fixed fee per execution, in the base currency (ADR-0041): 1 was measured in the eToro demo for stocks and
+ *     SXR8, and EUNL.DE had none; set {@code fixed-fee-by-isin} to 0 for the instruments that do not pay it
  * @param spreadBpsByIsin spread override per ISIN, in basis points
+ * @param fixedFeeByIsin fixed fee override per ISIN
  */
 @ConfigurationProperties("trading.costs")
 public record CostsProperties(
         @DefaultValue("10") BigDecimal spreadBps,
         @DefaultValue("5") BigDecimal slippageBps,
         @DefaultValue("0") BigDecimal conversionBps,
-        @DefaultValue Map<String, BigDecimal> spreadBpsByIsin) {
+        @DefaultValue("1") BigDecimal fixedFee,
+        @DefaultValue Map<String, BigDecimal> spreadBpsByIsin,
+        @DefaultValue Map<String, BigDecimal> fixedFeeByIsin) {
 
     public CostsProperties {
         for (BigDecimal v : new BigDecimal[] {spreadBps, slippageBps, conversionBps}) {
@@ -33,6 +38,17 @@ public record CostsProperties(
                 throw new IllegalArgumentException("trading.costs values must be between 0 and 1000 basis points: " + v);
             }
         }
+        if (fixedFee == null || fixedFee.signum() < 0 || fixedFee.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("trading.costs.fixed-fee must be between 0 and 100: " + fixedFee);
+        }
+        Map<String, BigDecimal> fees = new LinkedHashMap<>();
+        fixedFeeByIsin.forEach((k, v) -> {
+            if (v.signum() < 0 || v.compareTo(new BigDecimal("100")) > 0) {
+                throw new IllegalArgumentException("trading.costs.fixed-fee-by-isin." + k + " out of range: " + v);
+            }
+            fees.put(new Isin(k.trim().toUpperCase(java.util.Locale.ROOT)).value(), v);
+        });
+        fixedFeeByIsin = Map.copyOf(fees);
         Map<String, BigDecimal> copy = new LinkedHashMap<>();
         spreadBpsByIsin.forEach((k, v) -> {
             if (v.signum() < 0 || v.compareTo(new BigDecimal("1000")) > 0) {
@@ -47,6 +63,8 @@ public record CostsProperties(
     public CostModel toModel(Set<Isin> converted) {
         Map<Isin, BigDecimal> byIsin = new LinkedHashMap<>();
         spreadBpsByIsin.forEach((k, v) -> byIsin.put(new Isin(k), v));
-        return new CostModel(spreadBps, byIsin, slippageBps, conversionBps, converted);
+        Map<Isin, BigDecimal> feeByIsin = new LinkedHashMap<>();
+        fixedFeeByIsin.forEach((k, v) -> feeByIsin.put(new Isin(k), v));
+        return new CostModel(spreadBps, byIsin, slippageBps, conversionBps, converted, fixedFee, feeByIsin);
     }
 }

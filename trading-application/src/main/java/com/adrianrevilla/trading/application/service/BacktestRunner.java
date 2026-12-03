@@ -18,7 +18,6 @@ import com.adrianrevilla.trading.data.domain.BarCleaner;
 import com.adrianrevilla.trading.data.domain.DataQualityValidator;
 import com.adrianrevilla.trading.data.domain.DatasetHash;
 import com.adrianrevilla.trading.data.domain.QualityIssue;
-import com.adrianrevilla.trading.data.domain.XetraCalendar;
 import com.adrianrevilla.trading.strategies.domain.BuyAndHold;
 import com.adrianrevilla.trading.strategies.domain.BreakoutStrategy;
 import com.adrianrevilla.trading.strategies.domain.MomentumRotation;
@@ -51,6 +50,7 @@ public final class BacktestRunner implements RunBacktest {
     private final BacktestReportPublisher reports;
 
     private final CostModel costs;
+    private final java.util.function.Function<Isin, String> exchangeOf;
     private final BacktestConfig cfg;
     private final BacktestConfig benchCfg;
 
@@ -60,6 +60,16 @@ public final class BacktestRunner implements RunBacktest {
 
     /** @param costs what crossing the market costs (ADR-0038) */
     public BacktestRunner(BacktestReportPublisher reports, CostModel costs) {
+        this(reports, costs, isin -> "XETRA");
+    }
+
+    /**
+     * @param exchangeOf the exchange of each ISIN, to validate its bars with the calendar of its own market (a US holiday
+     *     is not a gap in a US stock); {@code XETRA} was the only calendar before and gave hundreds of false gaps
+     */
+    public BacktestRunner(BacktestReportPublisher reports, CostModel costs,
+            java.util.function.Function<Isin, String> exchangeOf) {
+        this.exchangeOf = exchangeOf;
         this.reports = reports;
         this.costs = costs;
         this.cfg = BacktestConfig.defaults().withCosts(costs).withMinOrder(BigDecimal.ONE)
@@ -98,7 +108,6 @@ public final class BacktestRunner implements RunBacktest {
     @Override
     public Outcome run(BarSource source, List<Isin> universe, Isin benchmark, Path outDir, String gitCommit, int holdoutYears)
             throws IOException {
-        var validator = new DataQualityValidator(new XetraCalendar());
         Map<Isin, List<Bar>> data = new LinkedHashMap<>();
         Map<Isin, List<QualityIssue>> issuesByIsin = new LinkedHashMap<>();
         List<Isin> all = new ArrayList<>(universe);
@@ -107,6 +116,8 @@ public final class BacktestRunner implements RunBacktest {
         }
         for (Isin isin : all) {
             List<Bar> raw = source.fetch(isin);
+            var validator = new DataQualityValidator(
+                    com.adrianrevilla.trading.data.domain.ExchangeCalendars.forExchange(exchangeOf.apply(isin)));
             issuesByIsin.put(isin, validator.validate(raw, Set.of()).stream()
                     .filter(i -> i.severity() == QualityIssue.Severity.CRITICAL).toList());
             data.put(isin, new BarCleaner().clean(List.of(raw)));
