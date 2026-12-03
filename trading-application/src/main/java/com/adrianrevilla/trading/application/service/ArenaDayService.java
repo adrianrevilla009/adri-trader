@@ -37,26 +37,24 @@ public class ArenaDayService implements RunArenaDay {
     private final BarRepository bars;
     private final List<Isin> universe;
     private final Isin benchmark;
-    private final String exchange;
     private final BigDecimal capital;
     private final ArenaJournal journal;
     private final Alerter alerter;
     private final ArenaReportPublisher reports;
     private final LocalDate startDate;
 
-    public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, String exchange, BigDecimal capital,
+    public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, BigDecimal capital,
             ArenaJournal journal, Alerter alerter, ArenaReportPublisher reports) {
-        this(bars, universe, benchmark, exchange, capital, journal, alerter, reports, null);
+        this(bars, universe, benchmark, capital, journal, alerter, reports, null);
     }
 
     /** @param startDate first day the agents trade; earlier data is only history for indicators. Null = all days. */
-    public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, String exchange, BigDecimal capital,
+    public ArenaDayService(BarRepository bars, List<Isin> universe, Isin benchmark, BigDecimal capital,
             ArenaJournal journal, Alerter alerter, ArenaReportPublisher reports, LocalDate startDate) {
         this.startDate = startDate;
         this.bars = bars;
         this.universe = universe;
         this.benchmark = benchmark;
-        this.exchange = exchange;
         this.capital = capital;
         this.journal = journal;
         this.alerter = alerter;
@@ -68,7 +66,7 @@ public class ArenaDayService implements RunArenaDay {
     public Optional<LocalDate> run() {
         Map<Isin, List<Bar>> data = new LinkedHashMap<>();
         for (Isin isin : universe) {
-            bars.findInstrumentId(isin, exchange).map(bars::loadClean).filter(l -> !l.isEmpty())
+            bars.findInstrumentId(isin).map(bars::loadClean).filter(l -> !l.isEmpty())
                     .ifPresent(l -> data.put(isin, l));
         }
         if (data.size() < universe.size()) {

@@ -32,7 +32,7 @@ public class AgentService implements ManageAgents, QueryAgents {
     private final AgentStore store;
     private final StrategyCatalog catalog;
     private final CapitalPolicy policy;
-    private final Set<Isin> tradable;
+    private final java.util.function.Supplier<Set<Isin>> tradable;
     private final java.time.Clock clock;
 
     public AgentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy, Set<Isin> tradable) {
@@ -46,7 +46,21 @@ public class AgentService implements ManageAgents, QueryAgents {
         this.store = Objects.requireNonNull(store, "store");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.policy = Objects.requireNonNull(policy, "policy");
-        this.tradable = Set.copyOf(tradable);
+        Set<Isin> fixed = Set.copyOf(tradable);
+        this.tradable = () -> fixed;
+    }
+
+    /**
+     * @param tradable read on every command: the instruments the broker can trade right now (the catalogue can change
+     *     while the bot runs, ADR-0034)
+     */
+    public AgentService(AgentStore store, StrategyCatalog catalog, CapitalPolicy policy,
+                        java.util.function.Supplier<Set<Isin>> tradable, java.time.Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.store = Objects.requireNonNull(store, "store");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.tradable = Objects.requireNonNull(tradable, "tradable");
     }
 
     // ---- commands ----
@@ -159,7 +173,7 @@ public class AgentService implements ManageAgents, QueryAgents {
 
     @Override
     public List<String> instruments() {
-        return tradable.stream().map(Isin::value).sorted(Comparator.naturalOrder()).toList();
+        return tradable.get().stream().map(Isin::value).sorted(Comparator.naturalOrder()).toList();
     }
 
     // ---- helpers ----
@@ -179,13 +193,15 @@ public class AgentService implements ManageAgents, QueryAgents {
         if (isins == null || isins.isEmpty()) {
             throw new IllegalArgumentException("the universe needs at least one instrument");
         }
-        return isins.stream().map(this::tradableIsin).toList();
+        Set<Isin> now = tradable.get();
+        return isins.stream().map(value -> tradableIsin(value, now)).toList();
     }
 
-    private Isin tradableIsin(String value) {
+    private static Isin tradableIsin(String value, Set<Isin> now) {
         Isin isin = new Isin(value);
-        if (!tradable.contains(isin)) {
-            throw new IllegalArgumentException("instrument " + value + " cannot be traded: the broker has no id for it");
+        if (!now.contains(isin)) {
+            throw new IllegalArgumentException("instrument " + value
+                    + " cannot be traded: it is not active in the catalogue or the broker has no id for it");
         }
         return isin;
     }

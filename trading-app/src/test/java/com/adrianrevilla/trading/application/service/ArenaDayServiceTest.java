@@ -68,7 +68,7 @@ class ArenaDayServiceTest {
         ingest(A, 0.0004);
         ingest(B, 0.0002);
         var journal = new JdbcArenaJournal(ds);
-        var job = new ArenaDayService(repo, List.of(A, B), A, "XETRA", new BigDecimal("100"), journal, alerter,
+        var job = new ArenaDayService(repo, List.of(A, B), A, new BigDecimal("100"), journal, alerter,
                 new FileArenaReportPublisher(tmp));
 
         var day = job.run();
@@ -88,7 +88,7 @@ class ArenaDayServiceTest {
         ingest(A, 0.0004);
         ingest(B, 0.0002);
         var journal = new JdbcArenaJournal(ds);
-        var job = new ArenaDayService(repo, List.of(A, B), A, "XETRA", new BigDecimal("100"), journal, alerter, new FileArenaReportPublisher(tmp),
+        var job = new ArenaDayService(repo, List.of(A, B), A, new BigDecimal("100"), journal, alerter, new FileArenaReportPublisher(tmp),
                 LocalDate.parse("2025-12-30"));
         job.run();
         // a single trading day: nothing has been bought yet, so the equity is still the starting capital
@@ -98,7 +98,7 @@ class ArenaDayServiceTest {
     @Test
     void missingDataSkipsTheDayAndAlerts(@TempDir Path tmp) {
         ingest(A, 0.0004); // B has no data
-        var job = new ArenaDayService(repo, List.of(A, B), A, "XETRA", new BigDecimal("100"), new JdbcArenaJournal(ds),
+        var job = new ArenaDayService(repo, List.of(A, B), A, new BigDecimal("100"), new JdbcArenaJournal(ds),
                 alerter, new FileArenaReportPublisher(tmp));
         assertThat(job.run()).isEmpty();
         assertThat(alerts).anyMatch(a -> a.startsWith("CRITICAL:Arena skipped"));

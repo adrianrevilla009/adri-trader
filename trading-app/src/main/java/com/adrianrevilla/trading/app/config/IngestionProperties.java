@@ -8,7 +8,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * Market data ingestion (prefix {@code trading.ingestion}). Invalid values fail the start, not the first night's run.
  *
  * @param source {@code csv} or {@code yahoo}
- * @param yahooTickers entries like {@code IE00B4L5Y983=EUNL.DE}
+ * @param yahooTickers entries like {@code IE00B4L5Y983=EUNL.DE}; only a seed of the catalogue (ADR-0034)
+ * @param isins only a seed of the catalogue: what is ingested is every active catalogue entry with a ticker
  */
 @ConfigurationProperties("trading.ingestion")
 public record IngestionProperties(
@@ -27,9 +28,6 @@ public record IngestionProperties(
         }
         if (fromYear < 2000 || fromYear > 2100) {
             throw new IllegalArgumentException("trading.ingestion.from-year out of range: " + fromYear);
-        }
-        if (enabled && isins.stream().noneMatch(i -> !i.isBlank())) {
-            throw new IllegalArgumentException("trading.ingestion.isins is required when the ingestion is enabled");
         }
         if (enabled && source.equals("csv") && csvDir.isBlank()) {
             throw new IllegalArgumentException("trading.ingestion.csv-dir is required for the csv source");

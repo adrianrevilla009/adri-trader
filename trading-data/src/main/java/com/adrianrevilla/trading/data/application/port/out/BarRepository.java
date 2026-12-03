@@ -17,6 +17,9 @@ public interface BarRepository {
 
     Optional<Long> findInstrumentId(Isin isin, String exchange);
 
+    /** The instrument with this ISIN on any exchange; the catalogue holds one listing per ISIN (ADR-0034). */
+    Optional<Long> findInstrumentId(Isin isin);
+
     /** Stores the raw bars of one source. Re-storing the same day replaces it. */
     void upsertRaw(long instrumentId, String source, List<Bar> bars);
 

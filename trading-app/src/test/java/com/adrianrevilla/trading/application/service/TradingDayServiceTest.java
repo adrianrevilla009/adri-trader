@@ -105,7 +105,7 @@ class TradingDayServiceTest {
         var execution = new ExecutionService(broker, orders, kill, (l, m) -> alerts.add(l + ":" + m),
                 new Reconciler(new BigDecimal("0.000001")));
         var risk = RiskManager.standard(RiskConfig.defaults(Set.of(A, B)), kill);
-        return new TradingDayService(AGENT, strategy, List.of(A, B), "XETRA", bars, execution, orders, broker, kill, risk,
+        return new TradingDayService(AGENT, strategy, List.of(A, B), bars, execution, orders, broker, kill, risk,
                 dayLog, journal, (l, m) -> alerts.add(l + ":" + m), real, gate);
     }
 
@@ -277,7 +277,7 @@ class TradingDayServiceTest {
         var execution = new ExecutionService(sim, orders, kill, (l, m) -> alerts.add(l + ":" + m),
                 new Reconciler(new BigDecimal("0.000001")));
         var risk = RiskManager.standard(RiskConfig.defaults(Set.of(A, B)), kill);
-        return new TradingDayService(agentId, new BuyAndHold(agentId, isin), List.of(A, B), "XETRA", bars, execution,
+        return new TradingDayService(agentId, new BuyAndHold(agentId, isin), List.of(A, B), bars, execution,
                 orders, sim, kill, risk, dayLog, journal, (l, m) -> alerts.add(l + ":" + m), false,
                 RealTradingGate.closed());
     }

@@ -217,4 +217,22 @@ class AgentServiceTest {
         assertThat(view.steps().get(0).capital()).isEqualByComparingTo("60");
         assertThat(view.universe()).containsExactly(A);
     }
+
+    @Test
+    void theTradableInstrumentsAreReadOnEveryCommand() {
+        Set<Isin> now = new java.util.HashSet<>(Set.of(new Isin(A)));
+        var live = new AgentService(store, new StrategyCatalog(BuiltinStrategies.all()),
+                new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25")), () -> Set.copyOf(now),
+                java.time.Clock.systemUTC());
+        assertThat(live.instruments()).containsExactly(A);
+        assertThatThrownBy(() -> live.create(create("d1"), "a")).hasMessageContaining(B)
+                .hasMessageContaining("not active in the catalogue or the broker has no id");
+        now.add(new Isin(B));
+        assertThat(live.create(create("d1"), "a").universe()).containsExactly(A, B);
+        assertThat(live.instruments()).containsExactly(A, B);
+        java.util.function.Supplier<Set<Isin>> none = null;
+        assertThatThrownBy(() -> new AgentService(store, new StrategyCatalog(BuiltinStrategies.all()),
+                new CapitalPolicy(new BigDecimal("10"), new BigDecimal("0.25")), none, java.time.Clock.systemUTC()))
+                .isInstanceOf(NullPointerException.class);
+    }
 }

@@ -45,7 +45,6 @@ public class TradingDayService implements RunTradingDay {
     private final String agentId;
     private final Strategy strategy;
     private final List<Isin> universe;
-    private final String exchange;
     private final BarRepository bars;
     private final ExecutionService execution;
     private final OrderRepository orders;
@@ -58,13 +57,12 @@ public class TradingDayService implements RunTradingDay {
     private final boolean real;
     private final RealTradingGate gate;
 
-    public TradingDayService(String agentId, Strategy strategy, List<Isin> universe, String exchange, BarRepository bars,
+    public TradingDayService(String agentId, Strategy strategy, List<Isin> universe, BarRepository bars,
             ExecutionService execution, OrderRepository orders, Broker broker, KillSwitch killSwitch, RiskManager risk,
             TradingDayLog dayLog, ArenaJournal journal, Alerter alerter, boolean real, RealTradingGate gate) {
         this.agentId = agentId;
         this.strategy = strategy;
         this.universe = List.copyOf(universe);
-        this.exchange = exchange;
         this.bars = bars;
         this.execution = execution;
         this.orders = orders;
@@ -98,7 +96,7 @@ public class TradingDayService implements RunTradingDay {
         // 2) data: every instrument must have its bar of the day
         Map<Isin, List<Bar>> data = new LinkedHashMap<>();
         for (Isin isin : universe) {
-            List<Bar> list = bars.findInstrumentId(isin, exchange).map(bars::loadClean).orElse(List.of()).stream()
+            List<Bar> list = bars.findInstrumentId(isin).map(bars::loadClean).orElse(List.of()).stream()
                     .filter(b -> !b.date().isAfter(day)).toList();
             if (list.isEmpty() || !list.get(list.size() - 1).date().equals(day)) {
                 alerter.alert(Alerter.Level.WARNING, "No data for " + isin.value() + " on " + day + "; agent " + agentId

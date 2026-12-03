@@ -3,6 +3,7 @@ package com.adrianrevilla.trading.app.config;
 import com.adrianrevilla.trading.adapter.out.brokeretoro.EToroBroker;
 import com.adrianrevilla.trading.adapter.out.brokeretoro.EToroConfig;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcBrokerRefStore;
+import com.adrianrevilla.trading.adapter.out.persistence.JdbcInstrumentStore;
 import com.adrianrevilla.trading.adapter.out.persistence.JdbcTradingDayLog;
 import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.RunAgentsDay;
@@ -10,6 +11,7 @@ import com.adrianrevilla.trading.application.port.out.AgentStore;
 import com.adrianrevilla.trading.application.port.out.ArenaJournal;
 import com.adrianrevilla.trading.application.port.out.TradingDayLog;
 import com.adrianrevilla.trading.application.service.AgentsDayService;
+import com.adrianrevilla.trading.application.service.InstrumentService;
 import com.adrianrevilla.trading.application.service.LiveAgentDayFactory;
 import com.adrianrevilla.trading.core.application.RateLimiter;
 import com.adrianrevilla.trading.core.application.port.out.Alerter;
@@ -32,7 +34,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import javax.sql.DataSource;
@@ -59,28 +61,14 @@ public class LiveConfig {
     }
 
     @Bean
-    Broker liveBroker(EtoroProperties etoro, LiveProperties live, DataSource dataSource) {
+    Broker liveBroker(EtoroProperties etoro, DataSource dataSource, JdbcInstrumentStore catalogue,
+            InstrumentService instruments) {
         if (!etoro.hasKeys()) {
             throw new IllegalStateException("trading.live.enabled needs ETORO_API_KEY and ETORO_USER_KEY");
         }
-        Map<Isin, Long> ids = etoro.instrumentIds();
-        if (!live.isin().isBlank() && !ids.containsKey(new Isin(live.isin()))) {
-            throw new IllegalStateException("trading.live.isin " + live.isin()
-                    + " has no eToro id in trading.etoro.instruments");
-        }
-        Map<Long, Isin> byId = new java.util.HashMap<>();
-        ids.forEach((i, id) -> byId.put(id, i));
-        InstrumentCatalog catalog = new InstrumentCatalog() {
-            @Override
-            public Optional<Long> brokerId(Isin i) {
-                return Optional.ofNullable(ids.get(i));
-            }
-
-            @Override
-            public Optional<Isin> isin(long id) {
-                return Optional.ofNullable(byId.get(id));
-            }
-        };
+        Objects.requireNonNull(instruments, "instruments"); // the catalogue is seeded before the broker reads it
+        // the eToro id of each ISIN comes from the catalogue (ADR-0034): a change from the screen is used by the next order
+        InstrumentCatalog catalog = catalogue;
         var config = new EToroConfig(etoro.baseUrl(), etoro.apiKey(), etoro.userKey(), etoro.mode(),
                 EToroBroker.defaultTimeout(), EToroConfig.Endpoints.defaults(), etoro.maxOrderAmount());
         var broker = new EToroBroker(config, catalog, new JdbcBrokerRefStore(dataSource),
@@ -101,7 +89,7 @@ public class LiveConfig {
     RunAgentsDay runAgentsDay(AgentStore agentStore, StrategyCatalog catalog, Broker liveBroker,
             ExecutionService liveExecution, OrderRepository orders, KillSwitch killSwitch, BarRepository bars,
             TradingDayLog dayLog, ArenaJournal journal, Alerter alerter, EtoroProperties etoro,
-            ManageMode modes) {
+            ManageMode modes, InstrumentService instruments) {
         Function<Set<Isin>, RiskConfig> riskFor = universe -> {
             RiskConfig d = RiskConfig.defaults(universe);
             // eToro's minimum order replaces the default minimum: smaller orders are dropped, not sent and rejected later
@@ -109,7 +97,7 @@ public class LiveConfig {
                     d.maxParticipation(), etoro.minOrderAmount(), d.fatFingerPct(), d.whitelist());
         };
         var factory = new LiveAgentDayFactory(catalog, bars, liveExecution, orders, liveBroker, killSwitch, dayLog,
-                journal, alerter, riskFor, etoro.instrumentIds().keySet(), "XETRA");
+                journal, alerter, riskFor, instruments::tradable);
         return new AgentsDayService(agentStore, factory, alerter, () -> TradingMode.valueOf(modes.current().mode()));
     }
 
@@ -124,6 +112,10 @@ public class LiveConfig {
         var live = ctx.getBean(LiveProperties.class);
         var store = ctx.getBean(AgentStore.class);
         if (live.isin().isBlank() || !store.findAll().isEmpty()) {
+            return;
+        }
+        if (!ctx.getBean(InstrumentService.class).tradable().contains(new Isin(live.isin()))) {
+            LOG.warn("The first agent was not created: trading.live.isin {} is inactive or has no eToro id", live.isin());
             return;
         }
         var policy = ctx.getBean(CapitalPolicy.class);
