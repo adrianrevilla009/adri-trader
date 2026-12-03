@@ -23,7 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @SpringBootTest(properties = {
         "trading.live.enabled=true", "trading.live.isin=IE00B4L5Y983", "trading.live.capital=40",
         "trading.etoro.api-key=fake", "trading.etoro.user-key=fake",
-        "trading.etoro.instruments=IE00B4L5Y983=15348",
+        "trading.etoro.instruments=IE00B4L5Y983=15348", "trading.catalog.seed-recommended=false",
         "trading.killswitch.port=0", "trading.monitoring.port=0"})
 class LiveContextTest {
     @Container

@@ -61,7 +61,7 @@ describe("e2e phase 1: the real client against the real bot and database", () =>
     const base = { id: "e2e-trend", strategyId: "trend", universe: [isin!], capital: 40, params: {}, steps: [] };
     expect((await failure(api.createAgent(base))).status).toBe(409);
     expect((await failure(api.createAgent({ ...base, id: "e2e-poor", capital: 20 }))).status).toBe(400);
-    expect((await failure(api.createAgent({ ...base, id: "e2e-bad", universe: ["IE00BKM4GZ66"] }))).status).toBe(400);
+    expect((await failure(api.createAgent({ ...base, id: "e2e-bad", universe: ["XS0000000009"] }))).status).toBe(400); // not in the catalogue
     expect((await failure(api.stopAgent("ghost"))).status).toBe(404);
   });
 

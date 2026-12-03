@@ -120,7 +120,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar) y selector de universo del formulario de agentes con el catálogo.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [ ] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra; falta decidir cómo tratar el cierre de una de ellas (arrastrar el último precio o dejar fuera ese instrumento ese día).
-- [ ] Calendario de EE. UU. y validación de datos por la bolsa de cada instrumento; ciclo diario después del cierre de EE. UU.
+- [ ] Ciclo diario después del cierre de EE. UU. (hoy 19:15 Berlín, antes de que abra Wall Street).
 - [ ] Dividendos en efectivo de las acciones en el libro.
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
 - [ ] Tipos oficiales del BCE para el libro fiscal, y la comisión de conversión de eToro en el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
