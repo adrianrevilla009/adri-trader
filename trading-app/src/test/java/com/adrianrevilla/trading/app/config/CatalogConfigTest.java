@@ -60,7 +60,7 @@ class CatalogConfigTest {
                 List.of("IE00B4L5Y983=EUNL.DE", "IE00B5BMR087=SXR8.DE", " "), 2010, false,
                 List.of("IE00B4L5Y983", "IE00B4K48X80"));
         var etoro = new EtoroProperties("u", "", "", com.adrianrevilla.trading.adapter.out.brokeretoro.EToroConfig.Mode.DEMO,
-                60, 20, BigDecimal.TEN, BigDecimal.TEN, List.of("IE00B4L5Y983=15348", "IE00B5BMR087=3275"));
+                60, 20, BigDecimal.TEN, BigDecimal.TEN, true, List.of("IE00B4L5Y983=15348", "IE00B5BMR087=3275"));
 
         List<Instrument> out = CatalogConfig.fromEnvironment(ingestion, etoro);
 

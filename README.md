@@ -135,7 +135,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Estado de las órdenes de cierre: `orders:lookup` da 404 «Order category not found»; buscar la ruta o confirmar el cierre por la cartera.
 - [ ] Guardar el `referenceId` de cada orden (fila 2 de la verificación) para enlazar respuestas perdidas (fila 7).
 - [ ] Cuerpo de las órdenes límite (hoy se rechazan antes de enviar).
-- [ ] Preflight de elegibilidad también en demo (`/trading/info/demo/eligibility`).
+- [x] Preflight de elegibilidad también en demo (`/trading/info/demo/eligibility`, `trading.etoro.demo-preflight`, activo por defecto): rechaza antes de enviar lo que no sea un activo real en largo, sin permiso de abrir o cerrar, o por debajo del mínimo. La ruta demo está verificada solo para los 3 ETFs; con acciones **no comprobado** (se apaga con `false`). El coste estimado sigue siendo solo de real.
 - [ ] Prueba automatizada de varios agentes en la misma cuenta contra el servidor simulado de eToro.
 - [ ] Idea futura, sin escribir todavía: servidor eToro falso reutilizable, con los mismos endpoints que usa `trading-broker-etoro` (precios, búsqueda, compra, cierre, estado y cancelación, posiciones), con URL base configurable y estado en memoria. Serviría para probar el bot sin la cuenta demo (varios agentes, 404 de `orders:lookup`, rechazos, rellenos parciales, caídas y límites de tasa), en CI y en `make e2e`. Solo reproduce lo ya conocido de la API: no sustituye la verificación real. Necesitaría su ADR.
 

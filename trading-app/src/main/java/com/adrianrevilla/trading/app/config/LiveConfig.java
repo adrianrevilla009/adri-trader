@@ -70,7 +70,7 @@ public class LiveConfig {
         // the eToro id of each ISIN comes from the catalogue (ADR-0034): a change from the screen is used by the next order
         InstrumentCatalog catalog = catalogue;
         var config = new EToroConfig(etoro.baseUrl(), etoro.apiKey(), etoro.userKey(), etoro.mode(),
-                EToroBroker.defaultTimeout(), EToroConfig.Endpoints.defaults(), etoro.maxOrderAmount());
+                EToroBroker.defaultTimeout(), EToroConfig.Endpoints.defaults(), etoro.maxOrderAmount(), etoro.demoPreflight());
         var broker = new EToroBroker(config, catalog, new JdbcBrokerRefStore(dataSource),
                 RateLimiter.perMinute(etoro.maxReadsPerMinute()), RateLimiter.perMinute(etoro.maxWritesPerMinute()),
                 Thread::sleep);

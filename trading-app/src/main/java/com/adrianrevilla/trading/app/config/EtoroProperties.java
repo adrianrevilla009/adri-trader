@@ -17,6 +17,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxOrderAmount hard cap on one order; a bigger one is rejected before anything is sent
  * @param minOrderAmount smallest order eToro accepts (10 USD, verified 2026-11-27: it accepts a smaller request and
  *     rejects it afterwards with error 720); the risk manager drops smaller orders
+ * @param demoPreflight check the eligibility of the instrument before each DEMO order, like a real one would (the demo
+ *     route is verified for the three ETFs only: set it to false if it rejects an instrument that eToro does accept)
  */
 @ConfigurationProperties("trading.etoro")
 public record EtoroProperties(
@@ -28,6 +30,7 @@ public record EtoroProperties(
         @DefaultValue("20") int maxWritesPerMinute,
         @DefaultValue("10") BigDecimal maxOrderAmount,
         @DefaultValue("10") BigDecimal minOrderAmount,
+        @DefaultValue("true") boolean demoPreflight,
         @DefaultValue("") List<String> instruments) {
 
     public EtoroProperties {
