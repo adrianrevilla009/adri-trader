@@ -68,7 +68,9 @@ trading:
     isin: ${TRADING_LIVE_ISIN:}
     # Capital of the first agent. Empty: the smallest the rules accept (min-order-amount / max-weight-per-asset = 40).
     capital: ${TRADING_LIVE_CAPITAL:}
-    cron: "0 15 19 * * MON-FRI"
+    # After the Wall Street close (ADR-0034): ingestion 22:15, this cycle 22:30, arena 22:45 (Europe/Berlin). Change with TRADING_LIVE_CRON,
+    # TRADING_INGESTION_CRON and TRADING_ARENA_CRON.
+    cron: "0 30 22 * * MON-FRI"
   api:
     # JSON API that creates, changes, stops and resumes agents (ADR-0030). Disabled unless a token of 16+ characters is set.
     token: ${TRADING_API_TOKEN:}

@@ -123,7 +123,7 @@ public class DataConfig {
         }
 
         // nosemgrep: java-scheduled-without-lock -- exactly one instance runs by design (ADR-0009/0026) and the day is claimed atomically in the database (trading_day), so a distributed lock adds nothing
-        @Scheduled(cron = "${trading.arena.cron:0 30 19 * * MON-FRI}", zone = "Europe/Berlin")
+        @Scheduled(cron = "${trading.arena.cron:0 45 22 * * MON-FRI}", zone = "Europe/Berlin")
         public void run() {
             job.run();
         }
@@ -147,9 +147,9 @@ public class DataConfig {
             }
         }
 
-        /** After the Xetra close (17:30 CET), Monday to Friday. */
+        /** After the Wall Street close (22:00 Berlin; 21:00 in the weeks when only one side changes the clock), Monday to Friday. */
         // nosemgrep: java-scheduled-without-lock -- exactly one instance runs by design (ADR-0009/0026) and the day is claimed atomically in the database (trading_day), so a distributed lock adds nothing
-        @Scheduled(cron = "${trading.ingestion.cron:0 0 19 * * MON-FRI}", zone = "Europe/Berlin")
+        @Scheduled(cron = "${trading.ingestion.cron:0 15 22 * * MON-FRI}", zone = "Europe/Berlin")
         public void run() {
             job.run();
         }

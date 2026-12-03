@@ -78,11 +78,11 @@ Maven multimódulo con arquitectura **hexagonal** ([ADR-0025](docs/adr/0025-arqu
 
 | Pieza | Activación | Descripción |
 | --- | --- | --- |
-| Ingesta diaria | `trading.ingestion.enabled=true` | Tras el cierre (19:00 Berlín) descarga y valida; alerta de incidencias críticas de los últimos 30 días |
-| Job del arena | `trading.arena.enabled=true` | 19:30: repite el histórico, guarda el último día, envía resumen y escribe `reports/arena/arena-AAAA-MM-DD.html`. Usa `trading.arena.start-date` |
+| Ingesta diaria | `trading.ingestion.enabled=true` | Tras el cierre de Wall Street (22:15 Berlín) descarga y valida; alerta de incidencias críticas de los últimos 30 días |
+| Job del arena | `trading.arena.enabled=true` | 22:45: repite el histórico, guarda el último día, envía resumen y escribe `reports/arena/arena-AAAA-MM-DD.html`. Usa `trading.arena.start-date` |
 | Kill switch | siempre (en BD) | Frena todo el trading; endpoint en 127.0.0.1 con token (`KILL_SWITCH_TOKEN`, 16+ caracteres) |
 | Telegram | `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` | Alertas, y comandos `/kill` y `/status` solo desde el chat configurado. Sin token, las alertas van al log |
-| Ciclo diario en la demo de eToro (`AgentsDayService`, caso de uso `RunAgentsDay`, ADR-0028) | `trading.live.enabled=true` (apagado por defecto); 19:15 Berlín, lunes a viernes | Ejecuta todos los agentes activos de la base de datos en la misma cuenta demo; si uno falla, los demás siguen. Por agente y día: sincroniza y reconcilia, lee datos, decide, el `RiskManager` juzga, envía, registra. El día se reclama de forma atómica (`trading_day`): repetirlo o lanzarlo en paralelo no duplica órdenes, y un día que quedó a medias no se reintenta solo. Solo modo DEMO y con tope por orden. Probado de extremo a extremo con la demo para un agente; varios a la vez, solo con simuladores |
+| Ciclo diario en la demo de eToro (`AgentsDayService`, caso de uso `RunAgentsDay`, ADR-0028) | `trading.live.enabled=true` (apagado por defecto); 22:30 Berlín, lunes a viernes | Ejecuta todos los agentes activos de la base de datos en la misma cuenta demo; si uno falla, los demás siguen. Por agente y día: sincroniza y reconcilia, lee datos, decide, el `RiskManager` juzga, envía, registra. El día se reclama de forma atómica (`trading_day`): repetirlo o lanzarlo en paralelo no duplica órdenes, y un día que quedó a medias no se reintenta solo. Solo modo DEMO y con tope por orden. Probado de extremo a extremo con la demo para un agente; varios a la vez, solo con simuladores |
 | API de agentes | `TRADING_API_TOKEN` (16+ caracteres); puerto 8100 en 127.0.0.1 | Crear, cambiar, parar, reanudar y escalar agentes, catálogo de estrategias, límites y modo. PROD responde 409 salvo con la función activada y MFA |
 | Tipos de cambio | `trading.ingestion.enabled=true` con fuente `yahoo` | Antes de los precios, descarga un par `<moneda>/<base>` por cada moneda del catálogo distinta de `trading.currency.base` (`EURUSD=X`...). Sin tipos, un instrumento en otra moneda no tiene precios (se avisa) |
 | Catálogo de instrumentos | Siempre (`trading.catalog.seed-recommended`, por defecto `true`) | Acciones y ETFs de cualquier mercado en la base de datos, con auditoría. Alimenta la ingesta (todo lo activo con ticker de Yahoo), la arena, el id de eToro del bróker y el universo permitido de los agentes. Rutas `GET/POST /api/catalog`, `GET/PUT /api/catalog/{isin}` y `/audit` |
@@ -120,7 +120,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [ ] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra; falta decidir cómo tratar el cierre de una de ellas (arrastrar el último precio o dejar fuera ese instrumento ese día).
-- [ ] Ciclo diario después del cierre de EE. UU. (hoy 19:15 Berlín, antes de que abra Wall Street).
+- [x] Ciclo diario después del cierre de EE. UU.: ingesta 22:15, ciclo 22:30 y arena 22:45 (Berlín), configurables con `TRADING_INGESTION_CRON`, `TRADING_LIVE_CRON` y `TRADING_ARENA_CRON`. Sin verificar que Yahoo ya publique la barra del día a esa hora.
 - [ ] Dividendos en efectivo de las acciones en el libro.
 - [x] Moneda base configurable (`trading.currency.base`, por defecto USD, la de la cuenta demo) con precios convertidos al leer con tipos diarios de Yahoo ([ADR-0035](docs/adr/0035-moneda-base-configurable.md)).
 - [ ] Tipos oficiales del BCE para el libro fiscal, y la comisión de conversión de eToro en el modelo de costes ([moneda-y-conversion.md](docs/moneda-y-conversion.md)).
@@ -135,6 +135,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 - [ ] Cuerpo de las órdenes límite (hoy se rechazan antes de enviar).
 - [ ] Preflight de elegibilidad también en demo (`/trading/info/demo/eligibility`).
 - [ ] Prueba automatizada de varios agentes en la misma cuenta contra el servidor simulado de eToro.
+- [ ] Idea futura, sin escribir todavía: servidor eToro falso reutilizable, con los mismos endpoints que usa `trading-broker-etoro` (precios, búsqueda, compra, cierre, estado y cancelación, posiciones), con URL base configurable y estado en memoria. Serviría para probar el bot sin la cuenta demo (varios agentes, 404 de `orders:lookup`, rechazos, rellenos parciales, caídas y límites de tasa), en CI y en `make e2e`. Solo reproduce lo ya conocido de la API: no sustituye la verificación real. Necesitaría su ADR.
 
 **Datos**
 

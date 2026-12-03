@@ -167,9 +167,9 @@ public class LiveConfig {
             }
         }
 
-        /** After the ingestion (19:00); the decision uses the close of today, orders wait for the next open. */
+        /** After the ingestion (22:15 Berlin, after the Wall Street close); the decision uses the close of today, orders wait for the next open. */
         // nosemgrep: java-scheduled-without-lock -- exactly one instance runs by design (ADR-0009/0026) and the day is claimed atomically in the database (trading_day), so a distributed lock adds nothing
-        @Scheduled(cron = "${trading.live.cron:0 15 19 * * MON-FRI}", zone = "Europe/Berlin")
+        @Scheduled(cron = "${trading.live.cron:0 30 22 * * MON-FRI}", zone = "Europe/Berlin")
         public void run() {
             LocalDate day = LocalDate.now(clock.withZone(BERLIN));
             log(day, "", job.run(day));
