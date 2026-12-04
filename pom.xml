@@ -284,7 +284,7 @@
                 <!-- same platform version as junit-jupiter 5.12.2, or the engine and the launcher disagree -->
                 <groupId>org.junit.platform</groupId>
                 <artifactId>junit-platform-launcher</artifactId>
-                <version>1.12.2</version>
+                <version>6.1.3</version>
               </dependency>
             </dependencies>
             <configuration>
